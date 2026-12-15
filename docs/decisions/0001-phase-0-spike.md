@@ -2,6 +2,12 @@
 
 Status: proposed. Linux numbers are measured; Windows and macOS numbers are still to come from the `Spike` workflow.
 
+## Correction
+
+The first version of this record said that `better-sqlite3` needs no compiler. That had only been shown on Linux, in a scratch install with install scripts disabled (`pnpm add --ignore-scripts`). It was never shown for the install the spike scripts actually use. The cause was a mistake of mine: `spikes/package.json` still listed `better-sqlite3` in `pnpm.onlyBuiltDependencies`, so a normal `pnpm install --frozen-lockfile` ran `node-gyp rebuild` for it. The edit that was meant to remove it silently did not apply. The first `Spike` workflow run therefore compiled it from source on Ubuntu and macOS and failed on Windows, where no Visual Studio was found.
+
+Fixed since then: no dependency in `spikes/` is allowed to run build scripts (`onnxruntime-node` also works without its install step, which only unpacks extra GPU provider libraries; the CPU binding ships inside the package). The SQLite probe now records which native file was loaded (`loadedFrom`, `loadedFile`, `buildDirPresent`), both for the scratch install and for the frozen install in `spikes/`. The workflow checks that no `build/` folder exists after install, and each run uploads only the files it wrote. Windows and macOS results in this record come from the rerun after this fix, not from the first run. Until those files are added to `spikes/results/`, the Windows and macOS rows are missing and "no compiler needed" holds for Linux only.
+
 ## Question
 
 Before building anything, three choices decide the shape of dowse:
@@ -33,7 +39,7 @@ Why a separate `spikes/package.json` with its own lockfile: the spike needs `@hu
 
 ### C. SQLite
 
-`spikes/sqlite-install-probe.mjs` installs `better-sqlite3` into a scratch folder with install scripts disabled (so only the prebuilt binary shipped in the package can work, with no compiler), opens a database and checks FTS5. It also checks `node:sqlite` with and without `--experimental-sqlite`. On Linux it was run against every Node 22 minor from 22.4.1 to 22.23.5. `spikes/sqlite.mjs` then runs identical work through both bindings: 100,000 rows (id, path, 30-word text and a 1536-byte BLOB) inserted in one transaction into a plain table and into an FTS5 table, then 300 FTS5 `MATCH` queries (`ORDER BY rank LIMIT 10`).
+`spikes/sqlite-install-probe.mjs` installs `better-sqlite3` into a scratch folder with install scripts disabled (so only the prebuilt binary shipped in the package can work, with no compiler), opens a database and checks FTS5. It records which native file was loaded (`prebuilds/` or `build/`), and repeats the check for the frozen install in `spikes/`. It also checks `node:sqlite` with and without `--experimental-sqlite`. On Linux it was run against every Node 22 minor from 22.4.1 to 22.23.5. `spikes/sqlite.mjs` then runs identical work through both bindings: 100,000 rows (id, path, 30-word text and a 1536-byte BLOB) inserted in one transaction into a plain table and into an FTS5 table, then 300 FTS5 `MATCH` queries (`ORDER BY rank LIMIT 10`).
 
 ## Results
 
@@ -83,28 +89,28 @@ Machine: linux/x64, Intel(R) Xeon(R) Processor @ 2.10GHz, 4 logical cores, 16087
 
 Platform linux. "bs3" is better-sqlite3 13.2.0, installed with install scripts disabled (prebuilt binary only, no compiler).
 
-| Node | bs3 installs | bs3 opens a database | node:sqlite without flag | node:sqlite with --experimental-sqlite | node:sqlite SQLite / FTS5 |
-| --- | --- | --- | --- | --- | --- |
-| v22.4.1 | yes | no (SIGSEGV) | module not found | rejected (unknown option) | not measured |
-| v22.5.1 | yes | no (SIGSEGV) | module not found | accepted | not measured |
-| v22.6.0 | yes | no (SIGSEGV) | module not found | accepted | not measured |
-| v22.7.0 | yes | no (SIGSEGV) | module not found | accepted | not measured |
-| v22.8.0 | yes | no (SIGSEGV) | module not found | accepted | not measured |
-| v22.9.0 | yes | no (SIGSEGV) | module not found | accepted | not measured |
-| v22.10.0 | yes | no (SIGSEGV) | module not found | accepted | not measured |
-| v22.11.0 | yes | no (SIGSEGV) | module not found | accepted | not measured |
-| v22.12.0 | yes | no (SIGSEGV) | module not found | accepted | not measured |
-| v22.13.1 | yes | no (SIGSEGV) | loads, but FTS5 missing | accepted | no |
-| v22.14.0 | yes | yes (SQLite 3.54.1, FTS5 true) | loads, but FTS5 missing | accepted | no |
-| v22.15.1 | yes | yes (SQLite 3.54.1, FTS5 true) | loads, but FTS5 missing | accepted | no |
-| v22.16.0 | yes | yes (SQLite 3.54.1, FTS5 true) | works, prints ExperimentalWarning | accepted | 3.49.1 / yes |
-| v22.17.1 | yes | yes (SQLite 3.54.1, FTS5 true) | works, prints ExperimentalWarning | accepted | 3.50.0 / yes |
-| v22.18.0 | yes | yes (SQLite 3.54.1, FTS5 true) | works, prints ExperimentalWarning | accepted | 3.50.2 / yes |
-| v22.19.0 | yes | yes (SQLite 3.54.1, FTS5 true) | works, prints ExperimentalWarning | accepted | 3.50.4 / yes |
-| v22.20.0 | yes | yes (SQLite 3.54.1, FTS5 true) | works, prints ExperimentalWarning | accepted | 3.50.4 / yes |
-| v22.21.1 | yes | yes (SQLite 3.54.1, FTS5 true) | works, prints ExperimentalWarning | accepted | 3.50.4 / yes |
-| v22.22.3 | yes | yes (SQLite 3.54.1, FTS5 true) | works, prints ExperimentalWarning | accepted | 3.51.3 / yes |
-| v22.23.5 | yes | yes (SQLite 3.54.1, FTS5 true) | works, prints ExperimentalWarning | accepted | 3.54.1 / yes |
+| Node | bs3 installs | bs3 opens a database (scratch install, scripts off) | bs3 native file, frozen install | node:sqlite without flag | node:sqlite with --experimental-sqlite | node:sqlite SQLite / FTS5 |
+| --- | --- | --- | --- | --- | --- | --- |
+| v22.4.1 | yes | no (SIGSEGV) | does not load (SIGSEGV) | module not found | rejected (unknown option) | not measured |
+| v22.5.1 | yes | no (SIGSEGV) | does not load (SIGSEGV) | module not found | accepted | not measured |
+| v22.6.0 | yes | no (SIGSEGV) | does not load (SIGSEGV) | module not found | accepted | not measured |
+| v22.7.0 | yes | no (SIGSEGV) | does not load (SIGSEGV) | module not found | accepted | not measured |
+| v22.8.0 | yes | no (SIGSEGV) | does not load (SIGSEGV) | module not found | accepted | not measured |
+| v22.9.0 | yes | no (SIGSEGV) | does not load (SIGSEGV) | module not found | accepted | not measured |
+| v22.10.0 | yes | no (SIGSEGV) | does not load (SIGSEGV) | module not found | accepted | not measured |
+| v22.11.0 | yes | no (SIGSEGV) | does not load (SIGSEGV) | module not found | accepted | not measured |
+| v22.12.0 | yes | no (SIGSEGV) | does not load (SIGSEGV) | module not found | accepted | not measured |
+| v22.13.1 | yes | no (SIGSEGV) | does not load (SIGSEGV) | loads, but FTS5 missing | accepted | no |
+| v22.14.0 | yes | yes (SQLite 3.54.1, FTS5 true, from prebuilds) | prebuilds/linux-x64.node | loads, but FTS5 missing | accepted | no |
+| v22.15.1 | yes | yes (SQLite 3.54.1, FTS5 true, from prebuilds) | prebuilds/linux-x64.node | loads, but FTS5 missing | accepted | no |
+| v22.16.0 | yes | yes (SQLite 3.54.1, FTS5 true, from prebuilds) | prebuilds/linux-x64.node | works, prints ExperimentalWarning | accepted | 3.49.1 / yes |
+| v22.17.1 | yes | yes (SQLite 3.54.1, FTS5 true, from prebuilds) | prebuilds/linux-x64.node | works, prints ExperimentalWarning | accepted | 3.50.0 / yes |
+| v22.18.0 | yes | yes (SQLite 3.54.1, FTS5 true, from prebuilds) | prebuilds/linux-x64.node | works, prints ExperimentalWarning | accepted | 3.50.2 / yes |
+| v22.19.0 | yes | yes (SQLite 3.54.1, FTS5 true, from prebuilds) | prebuilds/linux-x64.node | works, prints ExperimentalWarning | accepted | 3.50.4 / yes |
+| v22.20.0 | yes | yes (SQLite 3.54.1, FTS5 true, from prebuilds) | prebuilds/linux-x64.node | works, prints ExperimentalWarning | accepted | 3.50.4 / yes |
+| v22.21.1 | yes | yes (SQLite 3.54.1, FTS5 true, from prebuilds) | prebuilds/linux-x64.node | works, prints ExperimentalWarning | accepted | 3.50.4 / yes |
+| v22.22.3 | yes | yes (SQLite 3.54.1, FTS5 true, from prebuilds) | prebuilds/linux-x64.node | works, prints ExperimentalWarning | accepted | 3.51.3 / yes |
+| v22.23.5 | yes | yes (SQLite 3.54.1, FTS5 true, from prebuilds) | prebuilds/linux-x64.node | works, prints ExperimentalWarning | accepted | 3.54.1 / yes |
 
 #### C. SQLite speed: linux, Node v22.23.5
 
@@ -132,7 +138,7 @@ Warnings seen in-process: `ExperimentalWarning: SQLite is an experimental featur
 - HNSW itself was not built or measured. Neither were SIMD or WebAssembly scans. The "when is an index needed" answer is for the plain JavaScript scan used here.
 - `better-sqlite3` built from source (the compiler path) was not measured. `node:sqlite` with FTS5 was not checked on Node 22.5 to 22.12 (the probe only checks the no-flag path, which does not load there).
 - Why `better-sqlite3` 13.2.0 crashes on Node 22.13.1 and older was not investigated. The probe only records the signal.
-- During a fresh `pnpm install` in `spikes/`, a `build/` folder with a Makefile appeared inside `better-sqlite3` even though its build script was not approved. No compiled binary was in it and the package still loaded its prebuilt binary. I did not investigate this.
+- Earlier Linux runs saw a `build/` folder with a Makefile and no binary inside `better-sqlite3` after a normal install. That was the stale allowlist entry described in the correction above, not an unexplained pnpm behaviour. After the fix, no `build/` folder appears.
 - Peak memory and size of the ONNX runtime packages on disk. The install log showed the runtime unpacking extra provider libraries on Linux; I did not measure their size.
 
 ## Recommendation for Phase 1
@@ -141,7 +147,7 @@ Warnings seen in-process: `ExperimentalWarning: SQLite is an experimental featur
 
 - Both bindings had FTS5 and similar speed on the Linux machine (insert and query numbers in the table are close, with differences small enough that I would not choose on them).
 - `node:sqlite` is still experimental: it prints an `ExperimentalWarning` on every run, needs `--experimental-sqlite` before Node 22.13, and its bundled SQLite had no FTS5 on 22.13.1, 22.14.0 and 22.15.1. FTS5 appears from 22.16.0. That would force a higher Node floor for a feature we want from day one, and a CLI that prints a warning on every command is a poor first impression.
-- `better-sqlite3` 13.2.0 installed and opened a database from its prebuilt binary, with FTS5, on Linux on 22.14.0 and later, with no compiler.
+- `better-sqlite3` 13.2.0 opened a database from its prebuilt binary, with FTS5, on Linux on 22.14.0 and later, in a scratch install with install scripts disabled. That is the only evidence so far that no compiler is needed, and it covers Linux only (see the correction).
 - Its risk is the opposite one: it segfaulted on every Node 22 version below 22.14.0 that I tried. So whichever binding is chosen, `engines` must go above plain `>=22`. For `better-sqlite3` the measured floor on Linux is 22.14.0. Windows and macOS need the workflow before this is final.
 - Keep the storage layer behind a small interface so the binding can be swapped if `node:sqlite` becomes stable and cheaper to ship.
 
