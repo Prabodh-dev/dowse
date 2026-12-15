@@ -1,0 +1,40 @@
+{
+  "spike": "sqlite-install",
+  "generatedAt": "2026-12-15T05:44:51.862Z",
+  "env": {
+    "platform": "linux",
+    "arch": "x64",
+    "osRelease": "6.18.44-fc-v1782",
+    "node": "v22.14.0",
+    "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "logicalCores": 4,
+    "totalMemMiB": 16087,
+    "ci": false
+  },
+  "betterSqlite3": {
+    "version": "13.2.0",
+    "installWithoutScripts": {
+      "ok": true,
+      "ms": 586,
+      "stderrTail": ""
+    },
+    "loadsWithoutBuildScripts": true,
+    "exitStatus": 0,
+    "exitSignal": null,
+    "sqlite": "3.54.1",
+    "fts5": true
+  },
+  "nodeSqlite": {
+    "withoutFlag": {
+      "exitCode": 1,
+      "fts5Error": "no such module: fts5",
+      "stdout": "",
+      "stderrFirstLines": "[eval]:1\nconst s=require('node:sqlite');const d=new s.DatabaseSync(':memory:');d.exec('CREATE VIRTUAL TABLE t USING fts5(x)');console.log('ok '+d.prepare('select sqlite_version() v').get().v)\n                                                                        ^"
+    },
+    "withExperimentalSqliteFlag": {
+      "exitCode": 0,
+      "stdout": "ok",
+      "stderrFirstLines": "(node:2590) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
+    }
+  }
+}

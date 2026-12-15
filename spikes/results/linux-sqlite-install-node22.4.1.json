@@ -1,0 +1,39 @@
+{
+  "spike": "sqlite-install",
+  "generatedAt": "2026-12-15T05:44:16.718Z",
+  "env": {
+    "platform": "linux",
+    "arch": "x64",
+    "osRelease": "6.18.44-fc-v1782",
+    "node": "v22.4.1",
+    "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "logicalCores": 4,
+    "totalMemMiB": 16087,
+    "ci": false
+  },
+  "betterSqlite3": {
+    "version": "13.2.0",
+    "installWithoutScripts": {
+      "ok": true,
+      "ms": 604,
+      "stderrTail": ""
+    },
+    "loadsWithoutBuildScripts": false,
+    "exitStatus": null,
+    "exitSignal": "SIGSEGV",
+    "loadError": ""
+  },
+  "nodeSqlite": {
+    "withoutFlag": {
+      "exitCode": 1,
+      "fts5Error": null,
+      "stdout": "",
+      "stderrFirstLines": "node:internal/modules/cjs/loader:1038\n      throw new ERR_UNKNOWN_BUILTIN_MODULE(request);\n      ^"
+    },
+    "withExperimentalSqliteFlag": {
+      "exitCode": 9,
+      "stdout": "",
+      "stderrFirstLines": "/tmp/claude-0/s/943642374120/scratchpad/nodes/22.4.1/package/bin/node: bad option: --experimental-sqlite\n"
+    }
+  }
+}
