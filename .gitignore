@@ -9,3 +9,5 @@ coverage/
 # Spike scratch data (downloaded models, generated corpora). Results in spikes/results are committed.
 spikes/.cache/
 spikes/node_modules/
+# Per-run results written by the Spike workflow
+spikes/run-results/

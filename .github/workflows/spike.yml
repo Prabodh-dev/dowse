@@ -20,6 +20,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+    env:
+      # Each run writes only here, so the upload contains only files this run produced.
+      DOWSE_SPIKE_RESULTS: run-results
     defaults:
       run:
         working-directory: spikes
@@ -30,6 +33,8 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install --frozen-lockfile
+      - name: Check better-sqlite3 was not compiled
+        run: node check-not-compiled.mjs
       - run: pnpm run embeddings
       - run: pnpm run vector-search
       - run: pnpm run sqlite-probe
@@ -38,8 +43,8 @@ jobs:
         if: always()
         with:
           name: spike-results-${{ matrix.os }}
-          path: spikes/results/*.json
-          if-no-files-found: error
+          path: spikes/run-results/*.json
+          if-no-files-found: warn
 
   sqlite-node-versions:
     name: SQLite on Node ${{ matrix.node }} (${{ matrix.os }})
@@ -50,6 +55,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         node: ['22.5.1', '22.12.0', '22.13.1', '22.14.0', '22.16.0']
+    env:
+      # Each run writes only here, so the upload contains only files this run produced.
+      DOWSE_SPIKE_RESULTS: run-results
     defaults:
       run:
         working-directory: spikes
@@ -60,10 +68,12 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: pnpm install --frozen-lockfile
+      - name: Check better-sqlite3 was not compiled
+        run: node check-not-compiled.mjs
       - run: pnpm run sqlite-probe
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: spike-sqlite-node-${{ matrix.node }}-${{ matrix.os }}
-          path: spikes/results/*.json
-          if-no-files-found: error
+          path: spikes/run-results/*.json
+          if-no-files-found: warn

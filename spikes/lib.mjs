@@ -4,7 +4,11 @@ import os from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 export const spikesDir = import.meta.dirname;
-export const resultsDir = join(spikesDir, 'results');
+// Committed results live in spikes/results. A run can write somewhere else (for example a fresh
+// per-run folder in CI) by setting DOWSE_SPIKE_RESULTS, so it only ever uploads its own files.
+export const resultsDir = process.env.DOWSE_SPIKE_RESULTS
+  ? resolve(process.env.DOWSE_SPIKE_RESULTS)
+  : join(spikesDir, 'results');
 export const cacheDir = process.env.DOWSE_SPIKE_CACHE ?? join(spikesDir, '.cache');
 
 export function envInfo() {
