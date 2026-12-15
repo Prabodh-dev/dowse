@@ -1,0 +1,31 @@
+{
+  "note": "Tiny hand-written retrieval check: 12 documents, 12 paraphrased queries that share few words with their target. It only sanity-checks the models; it says nothing about quality on real data.",
+  "docs": [
+    "To reset a forgotten password, open the account page, choose the recovery option and follow the link that arrives in your inbox within fifteen minutes.",
+    "The quarterly budget review showed that travel spending rose by twelve percent while office supplies stayed flat compared with the previous year.",
+    "Preheat the oven to two hundred degrees, whisk the eggs with sugar, fold in the flour gently and bake the sponge for about thirty minutes.",
+    "The patch fixes a memory leak in the image decoder that caused the server to run out of RAM after several days of continuous uptime.",
+    "Our hiking trip crossed the glacier at dawn, and by noon we had reached the hut below the summit where we rested and ate lunch.",
+    "The lease says the tenant must give sixty days written notice before moving out and the deposit is returned after an inspection.",
+    "Regular aerobic exercise lowers resting heart rate, improves sleep quality and reduces the risk of developing type two diabetes.",
+    "The committee voted to postpone the zoning decision until the traffic study for the new housing development is finished.",
+    "To connect the printer to the wireless network, press the setup button, select your network name and enter the passphrase on the panel.",
+    "The novel follows a lighthouse keeper who discovers a stack of undelivered letters and slowly pieces together the story of a missing ship.",
+    "Interest rates were left unchanged by the central bank, which cited stubborn inflation and a cooling labour market in its statement.",
+    "The orchestra rehearsed the second symphony all week, focusing on the slow movement where the strings enter softly over a single horn."
+  ],
+  "queries": [
+    "I can't log in because I don't remember my credentials",
+    "which expense category grew the most last year",
+    "recipe for a light cake baked in the oven",
+    "server crashes from running out of memory over time",
+    "mountain climb on ice and a rest stop",
+    "how long before leaving do I have to tell my landlord",
+    "does working out help prevent diabetes",
+    "why was the planning vote delayed",
+    "set up my printer on wifi",
+    "story about a keeper of a coastal beacon and lost mail",
+    "did the bank change borrowing costs",
+    "music rehearsal for a quiet string passage"
+  ]
+}

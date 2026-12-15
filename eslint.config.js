@@ -25,6 +25,8 @@ export default defineConfig(
         URL: 'readonly',
         performance: 'readonly',
         setTimeout: 'readonly',
+        setImmediate: 'readonly',
+        Buffer: 'readonly',
         clearTimeout: 'readonly',
       },
     },

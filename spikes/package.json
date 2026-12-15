@@ -1,0 +1,30 @@
+{
+  "name": "dowse-spikes",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Phase 0 measurement scripts. Not part of the published package.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "better-sqlite3",
+      "onnxruntime-node",
+      "sharp"
+    ]
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "better-sqlite3": "^13.2.0"
+  },
+  "scripts": {
+    "embeddings": "node embeddings.mjs",
+    "vector-search": "node vector-search.mjs",
+    "sqlite": "node sqlite.mjs",
+    "sqlite-probe": "node sqlite-install-probe.mjs",
+    "report": "node report.mjs",
+    "all": "node embeddings.mjs && node vector-search.mjs && node sqlite-install-probe.mjs && node sqlite.mjs"
+  }
+}
