@@ -9,10 +9,10 @@
     "node": ">=22"
   },
   "pnpm": {
-    "onlyBuiltDependencies": [
+    "ignoredBuiltDependencies": [
       "better-sqlite3",
       "onnxruntime-node",
-      "sharp"
+      "protobufjs"
     ]
   },
   "dependencies": {
