@@ -77,3 +77,23 @@ jobs:
           name: spike-sqlite-node-${{ matrix.node }}-${{ matrix.os }}
           path: spikes/run-results/*.json
           if-no-files-found: warn
+
+  collect:
+    name: Collect all results
+    needs: [measure, sqlite-node-versions]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # With merge-multiple off, every artifact keeps its own folder under all-results/.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: all-results
+          merge-multiple: false
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spike-all
+          path: all-results
+          if-no-files-found: warn
