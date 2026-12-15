@@ -1,6 +1,6 @@
 {
   "spike": "sqlite-install",
-  "generatedAt": "2026-12-15T05:44:44.450Z",
+  "generatedAt": "2026-12-15T12:13:47.059Z",
   "env": {
     "platform": "linux",
     "arch": "x64",
@@ -15,13 +15,19 @@
     "version": "13.2.0",
     "installWithoutScripts": {
       "ok": true,
-      "ms": 547,
+      "ms": 544,
       "stderrTail": ""
     },
-    "loadsWithoutBuildScripts": false,
+    "loads": false,
     "exitStatus": null,
     "exitSignal": "SIGSEGV",
-    "loadError": ""
+    "loadError": "",
+    "spikesInstall": {
+      "loads": false,
+      "exitStatus": null,
+      "exitSignal": "SIGSEGV",
+      "loadError": ""
+    }
   },
   "nodeSqlite": {
     "withoutFlag": {
@@ -33,7 +39,7 @@
     "withExperimentalSqliteFlag": {
       "exitCode": 0,
       "stdout": "ok",
-      "stderrFirstLines": "(node:2469) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
+      "stderrFirstLines": "(node:1127) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
     }
   }
 }

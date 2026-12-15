@@ -1,21 +1,37 @@
 // Builds the markdown results tables from spikes/results/*.json.
-//   node report.mjs           print to stdout
-//   node report.mjs --write   replace the block between the results markers in the decision doc
+//   node report.mjs                       print to stdout (reads spikes/results)
+//   node report.mjs --dir <path> [--dir ...]  read result files from one or more other folders
+//   node report.mjs --write               replace the block between the results markers in the decision doc
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { resultsDir } from './lib.mjs';
 
 const START = '<!-- results:start -->';
 const END = '<!-- results:end -->';
 const docPath = resolve(import.meta.dirname, '..', 'docs', 'decisions', '0001-phase-0-spike.md');
 
-const files = readdirSync(resultsDir)
-  .filter((f) => f.endsWith('.json'))
-  .sort();
-const results = files.map((f) => ({
-  file: f,
-  ...JSON.parse(readFileSync(join(resultsDir, f), 'utf8')),
-}));
+const dirs = [];
+const argv = process.argv.slice(2);
+for (let i = 0; i < argv.length; i++) {
+  if (argv[i] === '--dir') {
+    const d = argv[++i];
+    if (!d) throw new Error('--dir needs a path');
+    dirs.push(resolve(d));
+  }
+}
+if (dirs.length === 0) dirs.push(resultsDir);
+
+const repoRoot = resolve(import.meta.dirname, '..');
+const results = dirs.flatMap((dir) =>
+  readdirSync(dir)
+    .filter((f) => f.endsWith('.json'))
+    .sort()
+    .map((f) => ({
+      file: relative(repoRoot, join(dir, f)).split('\\').join('/'),
+      ...JSON.parse(readFileSync(join(dir, f), 'utf8')),
+    })),
+);
+const files = results.map((r) => r.file);
 const byKind = (kind) => results.filter((r) => r.spike === kind);
 const cmpNode = (a, b) => a.env.node.localeCompare(b.env.node, undefined, { numeric: true });
 
@@ -32,7 +48,7 @@ const machine = (r) =>
   `${r.env.platform}/${r.env.arch}, ${r.env.cpuModel}, ${r.env.logicalCores} logical cores, ${r.env.totalMemMiB} MiB RAM, Node ${r.env.node}${r.env.ci ? ' (GitHub-hosted runner)' : ''}`;
 
 const out = [];
-out.push(`Result files read: ${files.map((f) => `\`spikes/results/${f}\``).join(', ')}.`, '');
+out.push(`Result files read: ${files.map((f) => `\`${f}\``).join(', ')}.`, '');
 
 // A. embeddings
 for (const r of byKind('embeddings')) {
@@ -151,7 +167,8 @@ if (installs.length > 0) {
         [
           'Node',
           'bs3 installs',
-          'bs3 opens a database',
+          'bs3 opens a database (scratch install, scripts off)',
+          'bs3 native file, frozen install',
           'node:sqlite without flag',
           'node:sqlite with --experimental-sqlite',
           'node:sqlite SQLite / FTS5',
@@ -162,9 +179,14 @@ if (installs.length > 0) {
           return [
             r.env.node,
             b.installWithoutScripts.ok ? 'yes' : 'no',
-            b.loadsWithoutBuildScripts
-              ? `yes (SQLite ${b.sqlite}, FTS5 ${b.fts5})`
+            b.loads
+              ? `yes (SQLite ${b.sqlite}, FTS5 ${b.fts5}, from ${b.loadedFrom ?? 'unknown'})`
               : `no (${b.exitSignal ?? `exit ${b.exitStatus}`})`,
+            b.spikesInstall
+              ? b.spikesInstall.loads
+                ? `${b.spikesInstall.loadedFile}${b.spikesInstall.buildDirPresent ? ' (a build/ folder exists)' : ''}`
+                : `does not load (${b.spikesInstall.exitSignal ?? `exit ${b.spikesInstall.exitStatus}`})`
+              : 'not recorded',
             n.withoutFlag.exitCode === 0
               ? 'works, prints ExperimentalWarning'
               : n.withoutFlag.fts5Error

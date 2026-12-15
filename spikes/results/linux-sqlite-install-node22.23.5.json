@@ -1,6 +1,6 @@
 {
   "spike": "sqlite-install",
-  "generatedAt": "2026-12-15T05:50:12.527Z",
+  "generatedAt": "2026-12-15T12:13:04.667Z",
   "env": {
     "platform": "linux",
     "arch": "x64",
@@ -15,26 +15,39 @@
     "version": "13.2.0",
     "installWithoutScripts": {
       "ok": true,
-      "ms": 611,
+      "ms": 1975,
       "stderrTail": ""
     },
-    "loadsWithoutBuildScripts": true,
+    "loads": true,
     "exitStatus": 0,
     "exitSignal": null,
     "sqlite": "3.54.1",
-    "fts5": true
+    "fts5": true,
+    "loadedFrom": "prebuilds",
+    "loadedFile": "prebuilds/linux-x64.node",
+    "buildDirPresent": false,
+    "spikesInstall": {
+      "loads": true,
+      "exitStatus": 0,
+      "exitSignal": null,
+      "sqlite": "3.54.1",
+      "fts5": true,
+      "loadedFrom": "prebuilds",
+      "loadedFile": "prebuilds/linux-x64.node",
+      "buildDirPresent": false
+    }
   },
   "nodeSqlite": {
     "withoutFlag": {
       "exitCode": 0,
       "fts5Error": null,
       "stdout": "ok 3.54.1",
-      "stderrFirstLines": "(node:4144) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:4144) ExperimentalWarning: SQLite is an experimental feature and might change at any time"
+      "stderrFirstLines": "(node:635) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
     },
     "withExperimentalSqliteFlag": {
       "exitCode": 0,
       "stdout": "ok",
-      "stderrFirstLines": "(node:4151) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.\n(Use `node --trace-warnings ...` to show where the warning was created)\n(node:4151) ExperimentalWarning: SQLite is an experimental feature and might change at any time"
+      "stderrFirstLines": "(node:642) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
     }
   }
 }

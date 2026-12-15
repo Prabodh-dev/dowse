@@ -1,6 +1,6 @@
 {
   "spike": "sqlite-install",
-  "generatedAt": "2026-12-15T05:45:17.297Z",
+  "generatedAt": "2026-12-15T12:14:23.472Z",
   "env": {
     "platform": "linux",
     "arch": "x64",
@@ -15,26 +15,39 @@
     "version": "13.2.0",
     "installWithoutScripts": {
       "ok": true,
-      "ms": 535,
+      "ms": 572,
       "stderrTail": ""
     },
-    "loadsWithoutBuildScripts": true,
+    "loads": true,
     "exitStatus": 0,
     "exitSignal": null,
     "sqlite": "3.54.1",
-    "fts5": true
+    "fts5": true,
+    "loadedFrom": "prebuilds",
+    "loadedFile": "prebuilds/linux-x64.node",
+    "buildDirPresent": false,
+    "spikesInstall": {
+      "loads": true,
+      "exitStatus": 0,
+      "exitSignal": null,
+      "sqlite": "3.54.1",
+      "fts5": true,
+      "loadedFrom": "prebuilds",
+      "loadedFile": "prebuilds/linux-x64.node",
+      "buildDirPresent": false
+    }
   },
   "nodeSqlite": {
     "withoutFlag": {
       "exitCode": 0,
       "fts5Error": null,
       "stdout": "ok 3.50.4",
-      "stderrFirstLines": "(node:2987) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+      "stderrFirstLines": "(node:1583) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
     },
     "withExperimentalSqliteFlag": {
       "exitCode": 0,
       "stdout": "ok",
-      "stderrFirstLines": "(node:2994) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
+      "stderrFirstLines": "(node:1590) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
     }
   }
 }

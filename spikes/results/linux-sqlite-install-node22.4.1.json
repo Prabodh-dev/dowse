@@ -1,6 +1,6 @@
 {
   "spike": "sqlite-install",
-  "generatedAt": "2026-12-15T05:52:06.383Z",
+  "generatedAt": "2026-12-15T12:13:12.345Z",
   "env": {
     "platform": "linux",
     "arch": "x64",
@@ -15,13 +15,19 @@
     "version": "13.2.0",
     "installWithoutScripts": {
       "ok": true,
-      "ms": 764,
+      "ms": 563,
       "stderrTail": ""
     },
-    "loadsWithoutBuildScripts": false,
+    "loads": false,
     "exitStatus": null,
     "exitSignal": "SIGSEGV",
-    "loadError": ""
+    "loadError": "",
+    "spikesInstall": {
+      "loads": false,
+      "exitStatus": null,
+      "exitSignal": "SIGSEGV",
+      "loadError": ""
+    }
   },
   "nodeSqlite": {
     "withoutFlag": {
