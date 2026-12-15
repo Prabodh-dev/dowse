@@ -1,6 +1,6 @@
 {
   "spike": "sqlite-install",
-  "generatedAt": "2026-12-15T05:44:16.718Z",
+  "generatedAt": "2026-12-15T05:52:06.383Z",
   "env": {
     "platform": "linux",
     "arch": "x64",
@@ -15,7 +15,7 @@
     "version": "13.2.0",
     "installWithoutScripts": {
       "ok": true,
-      "ms": 604,
+      "ms": 764,
       "stderrTail": ""
     },
     "loadsWithoutBuildScripts": false,
@@ -33,7 +33,7 @@
     "withExperimentalSqliteFlag": {
       "exitCode": 9,
       "stdout": "",
-      "stderrFirstLines": "/tmp/claude-0/s/943642374120/scratchpad/nodes/22.4.1/package/bin/node: bad option: --experimental-sqlite\n"
+      "stderrFirstLines": "node: bad option: --experimental-sqlite"
     }
   }
 }

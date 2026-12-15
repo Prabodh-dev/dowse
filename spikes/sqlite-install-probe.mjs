@@ -13,6 +13,9 @@ const shell = process.platform === 'win32';
 const run = (cmd, args, opts = {}) =>
   spawnSync(cmd, args, { cwd: dir, encoding: 'utf8', shell, ...opts });
 
+// Keep local install paths out of the committed result files.
+const scrub = (text) => text.split(process.execPath).join('node');
+
 const out = { betterSqlite3: { version }, nodeSqlite: {} };
 try {
   writeFileSync(join(dir, 'package.json'), '{"name":"probe","private":true}\n');
@@ -51,7 +54,7 @@ out.nodeSqlite.withoutFlag = {
   exitCode: noFlag.status,
   fts5Error: /no such module: fts5/.test(noFlag.stderr) ? 'no such module: fts5' : null,
   stdout: noFlag.stdout.trim(),
-  stderrFirstLines: noFlag.stderr.split('\n').filter(Boolean).slice(0, 3).join('\n'),
+  stderrFirstLines: scrub(noFlag.stderr).split('\n').filter(Boolean).slice(0, 3).join('\n'),
 };
 const withFlag = spawnSync(
   process.execPath,
@@ -61,6 +64,6 @@ const withFlag = spawnSync(
 out.nodeSqlite.withExperimentalSqliteFlag = {
   exitCode: withFlag.status,
   stdout: withFlag.stdout.trim(),
-  stderrFirstLines: withFlag.stderr.split('\n').slice(0, 3).join('\n'),
+  stderrFirstLines: scrub(withFlag.stderr).split('\n').filter(Boolean).slice(0, 3).join('\n'),
 };
 writeResult('sqlite-install', out, `-node${process.versions.node}`);
