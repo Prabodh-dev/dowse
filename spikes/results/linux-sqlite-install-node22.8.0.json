@@ -1,0 +1,39 @@
+{
+  "spike": "sqlite-install",
+  "generatedAt": "2026-12-15T05:44:33.004Z",
+  "env": {
+    "platform": "linux",
+    "arch": "x64",
+    "osRelease": "6.18.44-fc-v1782",
+    "node": "v22.8.0",
+    "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "logicalCores": 4,
+    "totalMemMiB": 16087,
+    "ci": false
+  },
+  "betterSqlite3": {
+    "version": "13.2.0",
+    "installWithoutScripts": {
+      "ok": true,
+      "ms": 605,
+      "stderrTail": ""
+    },
+    "loadsWithoutBuildScripts": false,
+    "exitStatus": null,
+    "exitSignal": "SIGSEGV",
+    "loadError": ""
+  },
+  "nodeSqlite": {
+    "withoutFlag": {
+      "exitCode": 1,
+      "fts5Error": null,
+      "stdout": "",
+      "stderrFirstLines": "node:internal/modules/cjs/loader:1067\n      throw new ERR_UNKNOWN_BUILTIN_MODULE(request);\n      ^"
+    },
+    "withExperimentalSqliteFlag": {
+      "exitCode": 0,
+      "stdout": "ok",
+      "stderrFirstLines": "(node:2243) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)\n"
+    }
+  }
+}

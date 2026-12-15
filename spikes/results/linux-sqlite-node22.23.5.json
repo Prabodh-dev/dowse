@@ -1,0 +1,71 @@
+{
+  "spike": "sqlite",
+  "generatedAt": "2026-12-15T05:50:36.395Z",
+  "env": {
+    "platform": "linux",
+    "arch": "x64",
+    "osRelease": "6.18.44-fc-v1782",
+    "node": "v22.23.5",
+    "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "logicalCores": 4,
+    "totalMemMiB": 16087,
+    "ci": false
+  },
+  "rows": 100000,
+  "rowShape": "id, path, 30-word text, 1536-byte BLOB (384 float32)",
+  "ftsTable": "fts5(text), bm25 rank, LIMIT 10",
+  "journal": "WAL, synchronous=NORMAL, one transaction per insert batch",
+  "bindings": [
+    {
+      "binding": "better-sqlite3",
+      "sqliteVersion": "3.54.1",
+      "fts5CompileOption": true,
+      "fts5Works": true,
+      "insertPlainTable": {
+        "rows": 100000,
+        "ms": 851,
+        "rowsPerSecond": 117511
+      },
+      "insertFts5Table": {
+        "rows": 100000,
+        "ms": 1502,
+        "rowsPerSecond": 66572
+      },
+      "ftsQuery": {
+        "queries": 300,
+        "p50Ms": 0.27,
+        "p99Ms": 55.719,
+        "queriesWithResults": 225,
+        "totalRowsReturned": 1823
+      },
+      "dbFileMiB": 231.1
+    },
+    {
+      "binding": "node:sqlite",
+      "sqliteVersion": "3.54.1",
+      "fts5CompileOption": true,
+      "fts5Works": true,
+      "insertPlainTable": {
+        "rows": 100000,
+        "ms": 918,
+        "rowsPerSecond": 108942
+      },
+      "insertFts5Table": {
+        "rows": 100000,
+        "ms": 1352,
+        "rowsPerSecond": 73982
+      },
+      "ftsQuery": {
+        "queries": 300,
+        "p50Ms": 0.245,
+        "p99Ms": 65.167,
+        "queriesWithResults": 225,
+        "totalRowsReturned": 1823
+      },
+      "dbFileMiB": 231.1
+    }
+  ],
+  "processWarnings": [
+    "ExperimentalWarning: SQLite is an experimental feature and might change at any time"
+  ]
+}

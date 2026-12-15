@@ -1,0 +1,163 @@
+{
+  "spike": "vector-search",
+  "generatedAt": "2026-12-15T05:50:11.641Z",
+  "env": {
+    "platform": "linux",
+    "arch": "x64",
+    "osRelease": "6.18.44-fc-v1782",
+    "node": "v22.23.5",
+    "cpuModel": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "logicalCores": 4,
+    "totalMemMiB": 16087,
+    "ci": false
+  },
+  "method": "Seeded random unit vectors, dot-product scan keeping a size-10 list of the best scores, single main-thread scan vs vectors split across worker_threads (shared memory).",
+  "comfortableThresholdP50Ms": 50,
+  "largestTestedSizeWithMainThreadP50Within50Ms": 50000,
+  "results": [
+    {
+      "vectors": 10000,
+      "dims": 384,
+      "k": 10,
+      "vectorBytes": 15360000,
+      "vectorMiB": 14.6,
+      "generateMs": 60,
+      "mainThread": {
+        "queries": 200,
+        "p50Ms": 6.733,
+        "p99Ms": 10.651,
+        "maxMs": 12.398
+      },
+      "workers": {
+        "count": 4,
+        "queries": 200,
+        "p50Ms": 3.194,
+        "p99Ms": 5.869,
+        "maxMs": 7.656,
+        "sameTopKAsMainThread": true
+      },
+      "peakRssMiBAfterMainThreadRun": 68.8,
+      "peakRssMiBAfterWorkerRun": 147.9
+    },
+    {
+      "vectors": 25000,
+      "dims": 384,
+      "k": 10,
+      "vectorBytes": 38400000,
+      "vectorMiB": 36.6,
+      "generateMs": 178,
+      "mainThread": {
+        "queries": 200,
+        "p50Ms": 17.621,
+        "p99Ms": 32.357,
+        "maxMs": 34.92
+      },
+      "workers": {
+        "count": 4,
+        "queries": 200,
+        "p50Ms": 8.921,
+        "p99Ms": 11.819,
+        "maxMs": 12.908,
+        "sameTopKAsMainThread": true
+      },
+      "peakRssMiBAfterMainThreadRun": 147.9,
+      "peakRssMiBAfterWorkerRun": 178.9
+    },
+    {
+      "vectors": 50000,
+      "dims": 384,
+      "k": 10,
+      "vectorBytes": 76800000,
+      "vectorMiB": 73.2,
+      "generateMs": 375,
+      "mainThread": {
+        "queries": 200,
+        "p50Ms": 36.019,
+        "p99Ms": 63.622,
+        "maxMs": 75.803
+      },
+      "workers": {
+        "count": 4,
+        "queries": 200,
+        "p50Ms": 15.093,
+        "p99Ms": 24.88,
+        "maxMs": 27.084,
+        "sameTopKAsMainThread": true
+      },
+      "peakRssMiBAfterMainThreadRun": 189.3,
+      "peakRssMiBAfterWorkerRun": 257.8
+    },
+    {
+      "vectors": 75000,
+      "dims": 384,
+      "k": 10,
+      "vectorBytes": 115200000,
+      "vectorMiB": 109.9,
+      "generateMs": 417,
+      "mainThread": {
+        "queries": 200,
+        "p50Ms": 52.248,
+        "p99Ms": 79.05,
+        "maxMs": 80.066
+      },
+      "workers": {
+        "count": 4,
+        "queries": 200,
+        "p50Ms": 23.635,
+        "p99Ms": 29.385,
+        "maxMs": 33.567,
+        "sameTopKAsMainThread": true
+      },
+      "peakRssMiBAfterMainThreadRun": 300.1,
+      "peakRssMiBAfterWorkerRun": 365.5
+    },
+    {
+      "vectors": 100000,
+      "dims": 384,
+      "k": 10,
+      "vectorBytes": 153600000,
+      "vectorMiB": 146.5,
+      "generateMs": 522,
+      "mainThread": {
+        "queries": 200,
+        "p50Ms": 69.022,
+        "p99Ms": 106.888,
+        "maxMs": 107.308
+      },
+      "workers": {
+        "count": 4,
+        "queries": 200,
+        "p50Ms": 24.723,
+        "p99Ms": 39.034,
+        "maxMs": 39.528,
+        "sameTopKAsMainThread": true
+      },
+      "peakRssMiBAfterMainThreadRun": 447.1,
+      "peakRssMiBAfterWorkerRun": 511.3
+    },
+    {
+      "vectors": 500000,
+      "dims": 384,
+      "k": 10,
+      "vectorBytes": 768000000,
+      "vectorMiB": 732.4,
+      "generateMs": 2628,
+      "mainThread": {
+        "queries": 200,
+        "p50Ms": 363.166,
+        "p99Ms": 553.867,
+        "maxMs": 619.304
+      },
+      "workers": {
+        "count": 4,
+        "queries": 200,
+        "p50Ms": 143.12,
+        "p99Ms": 186.107,
+        "maxMs": 302.894,
+        "sameTopKAsMainThread": true
+      },
+      "peakRssMiBAfterMainThreadRun": 1180,
+      "peakRssMiBAfterWorkerRun": 1180.2
+    }
+  ]
+}
