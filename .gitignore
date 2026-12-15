@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+*.tgz
+*.log
+.DS_Store
+.env
+.env.*
+# Spike scratch data (downloaded models, generated corpora). Results in spikes/results are committed.
+spikes/.cache/
+spikes/node_modules/
