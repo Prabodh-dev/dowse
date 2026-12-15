@@ -32,7 +32,8 @@
     "test": "vitest run",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "verify:pack": "node scripts/verify-pack.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
