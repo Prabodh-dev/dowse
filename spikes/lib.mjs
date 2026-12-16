@@ -28,7 +28,14 @@ export function envInfo() {
 export function writeResult(name, data, suffix = '') {
   mkdirSync(resultsDir, { recursive: true });
   const file = join(resultsDir, `${process.platform}-${name}${suffix}.json`);
-  const body = { spike: name, generatedAt: new Date().toISOString(), env: envInfo(), ...data };
+  const body = {
+    spike: name,
+    generatedAt: new Date().toISOString(),
+    // Present only in results written after the macOS peak-memory unit fix.
+    peakRssUnitFixed: true,
+    env: envInfo(),
+    ...data,
+  };
   writeFileSync(file, `${JSON.stringify(body, null, 2)}\n`);
   console.log(`wrote ${resolve(file)}`);
 }
@@ -62,7 +69,7 @@ export function rng(seed) {
 }
 
 export function peakRssMiB() {
-  // maxRSS is reported in KiB on Linux and Windows, and in bytes on macOS.
-  const raw = process.resourceUsage().maxRSS;
-  return round(process.platform === 'darwin' ? raw / 1048576 : raw / 1024, 1);
+  // process.resourceUsage().maxRSS is in KiB on every platform Node supports. An earlier version
+  // of this function assumed bytes on macOS, which made macOS values 1024 times too small.
+  return round(process.resourceUsage().maxRSS / 1024, 1);
 }
