@@ -1,0 +1,53 @@
+{
+  "spike": "sqlite-install",
+  "generatedAt": "2026-12-15T12:53:40.105Z",
+  "env": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "osRelease": "25.6.0",
+    "node": "v22.16.0",
+    "cpuModel": "Apple M1 (Virtual)",
+    "logicalCores": 3,
+    "totalMemMiB": 7168,
+    "ci": true
+  },
+  "betterSqlite3": {
+    "version": "13.2.0",
+    "installWithoutScripts": {
+      "ok": true,
+      "ms": 757,
+      "stderrTail": ""
+    },
+    "loads": true,
+    "exitStatus": 0,
+    "exitSignal": null,
+    "sqlite": "3.54.1",
+    "fts5": true,
+    "loadedFrom": "prebuilds",
+    "loadedFile": "prebuilds/darwin-arm64.node",
+    "buildDirPresent": false,
+    "spikesInstall": {
+      "loads": true,
+      "exitStatus": 0,
+      "exitSignal": null,
+      "sqlite": "3.54.1",
+      "fts5": true,
+      "loadedFrom": "prebuilds",
+      "loadedFile": "prebuilds/darwin-arm64.node",
+      "buildDirPresent": false
+    }
+  },
+  "nodeSqlite": {
+    "withoutFlag": {
+      "exitCode": 0,
+      "fts5Error": null,
+      "stdout": "ok 3.49.1",
+      "stderrFirstLines": "(node:1451) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    },
+    "withExperimentalSqliteFlag": {
+      "exitCode": 0,
+      "stdout": "ok",
+      "stderrFirstLines": "(node:1452) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    }
+  }
+}

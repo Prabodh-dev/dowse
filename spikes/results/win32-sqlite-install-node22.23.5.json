@@ -1,0 +1,53 @@
+{
+  "spike": "sqlite-install",
+  "generatedAt": "2026-12-15T12:57:31.395Z",
+  "env": {
+    "platform": "win32",
+    "arch": "x64",
+    "osRelease": "10.0.26100",
+    "node": "v22.23.5",
+    "cpuModel": "AMD EPYC 7763 64-Core Processor                ",
+    "logicalCores": 4,
+    "totalMemMiB": 16379,
+    "ci": true
+  },
+  "betterSqlite3": {
+    "version": "13.2.0",
+    "installWithoutScripts": {
+      "ok": true,
+      "ms": 2047,
+      "stderrTail": ""
+    },
+    "loads": true,
+    "exitStatus": 0,
+    "exitSignal": null,
+    "sqlite": "3.54.1",
+    "fts5": true,
+    "loadedFrom": "prebuilds",
+    "loadedFile": "prebuilds/win32-x64.node",
+    "buildDirPresent": false,
+    "spikesInstall": {
+      "loads": true,
+      "exitStatus": 0,
+      "exitSignal": null,
+      "sqlite": "3.54.1",
+      "fts5": true,
+      "loadedFrom": "prebuilds",
+      "loadedFile": "prebuilds/win32-x64.node",
+      "buildDirPresent": false
+    }
+  },
+  "nodeSqlite": {
+    "withoutFlag": {
+      "exitCode": 0,
+      "fts5Error": null,
+      "stdout": "ok 3.54.1",
+      "stderrFirstLines": "(node:8908) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    },
+    "withExperimentalSqliteFlag": {
+      "exitCode": 0,
+      "stdout": "ok",
+      "stderrFirstLines": "(node:5648) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    }
+  }
+}

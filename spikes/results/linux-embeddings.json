@@ -1,0 +1,281 @@
+{
+  "spike": "embeddings",
+  "generatedAt": "2026-12-15T12:54:15.596Z",
+  "env": {
+    "platform": "linux",
+    "arch": "x64",
+    "osRelease": "7.0.0-1020-azure",
+    "node": "v22.23.5",
+    "cpuModel": "AMD EPYC 9V74 80-Core Processor",
+    "logicalCores": 4,
+    "totalMemMiB": 15983,
+    "ci": true
+  },
+  "library": "@huggingface/transformers",
+  "notes": [
+    "coldLoadMs is the first load in a fresh process with files on local disk and the network disabled; the OS page cache is not dropped.",
+    "warmLoadMs is a second load of the same model in the same process.",
+    "Throughput uses synthetic ~200-word chunks truncated at 256 tokens, batch size 8.",
+    "Peak memory is the process maxRSS of that case. For the worker case it is the main thread process, which includes all worker threads."
+  ],
+  "cases": [
+    {
+      "modelId": "Xenova/all-MiniLM-L6-v2",
+      "dtype": "fp32",
+      "download": {
+        "mode": "download",
+        "modelId": "Xenova/all-MiniLM-L6-v2",
+        "dtype": "fp32",
+        "pooling": "mean",
+        "maxTokens": 256,
+        "batchSize": 8,
+        "downloadAndFirstLoadMs": 919,
+        "diskBytes": 91100283,
+        "diskMiB": 86.9,
+        "processPeakRssMiB": 294.3
+      },
+      "bench": {
+        "mode": "bench",
+        "modelId": "Xenova/all-MiniLM-L6-v2",
+        "dtype": "fp32",
+        "pooling": "mean",
+        "maxTokens": 256,
+        "batchSize": 8,
+        "offlineLoadWorks": true,
+        "coldLoadMs": 213,
+        "warmLoadMs": 136,
+        "corpus": {
+          "timedChunks": 96,
+          "tokenStatsOverChunks": 104,
+          "wordsPerChunk": 200,
+          "meanTokens": 261.4,
+          "truncatedAtMaxTokens": 92
+        },
+        "singleThread": {
+          "seconds": 6.56,
+          "chunksPerSecond": 14.63
+        },
+        "tinyQualityCheck": {
+          "queries": 12,
+          "top1Correct": 12,
+          "dims": 384
+        },
+        "processPeakRssMiB": 538.8
+      },
+      "workers": {
+        "mode": "workers",
+        "modelId": "Xenova/all-MiniLM-L6-v2",
+        "dtype": "fp32",
+        "pooling": "mean",
+        "maxTokens": 256,
+        "batchSize": 8,
+        "allWorkersReadyMs": 577,
+        "workers": {
+          "count": 4,
+          "chunks": 96,
+          "seconds": 3.3,
+          "chunksPerSecond": 29.08,
+          "note": "each worker runs one single-threaded ONNX session; load time excluded"
+        },
+        "processPeakRssMiB": 1349.2
+      }
+    },
+    {
+      "modelId": "Xenova/all-MiniLM-L6-v2",
+      "dtype": "q8",
+      "download": {
+        "mode": "download",
+        "modelId": "Xenova/all-MiniLM-L6-v2",
+        "dtype": "q8",
+        "pooling": "mean",
+        "maxTokens": 256,
+        "batchSize": 8,
+        "downloadAndFirstLoadMs": 726,
+        "diskBytes": 23685047,
+        "diskMiB": 22.6,
+        "processPeakRssMiB": 192.9
+      },
+      "bench": {
+        "mode": "bench",
+        "modelId": "Xenova/all-MiniLM-L6-v2",
+        "dtype": "q8",
+        "pooling": "mean",
+        "maxTokens": 256,
+        "batchSize": 8,
+        "offlineLoadWorks": true,
+        "coldLoadMs": 127,
+        "warmLoadMs": 77,
+        "corpus": {
+          "timedChunks": 96,
+          "tokenStatsOverChunks": 104,
+          "wordsPerChunk": 200,
+          "meanTokens": 261.4,
+          "truncatedAtMaxTokens": 92
+        },
+        "singleThread": {
+          "seconds": 2.98,
+          "chunksPerSecond": 32.23
+        },
+        "tinyQualityCheck": {
+          "queries": 12,
+          "top1Correct": 12,
+          "dims": 384
+        },
+        "processPeakRssMiB": 384
+      },
+      "workers": {
+        "mode": "workers",
+        "modelId": "Xenova/all-MiniLM-L6-v2",
+        "dtype": "q8",
+        "pooling": "mean",
+        "maxTokens": 256,
+        "batchSize": 8,
+        "allWorkersReadyMs": 495,
+        "workers": {
+          "count": 4,
+          "chunks": 96,
+          "seconds": 1.44,
+          "chunksPerSecond": 66.74,
+          "note": "each worker runs one single-threaded ONNX session; load time excluded"
+        },
+        "processPeakRssMiB": 978.8
+      }
+    },
+    {
+      "modelId": "Xenova/bge-small-en-v1.5",
+      "dtype": "fp32",
+      "download": {
+        "mode": "download",
+        "modelId": "Xenova/bge-small-en-v1.5",
+        "dtype": "fp32",
+        "pooling": "cls",
+        "maxTokens": 256,
+        "batchSize": 8,
+        "downloadAndFirstLoadMs": 1123,
+        "diskBytes": 133805935,
+        "diskMiB": 127.6,
+        "processPeakRssMiB": 340.8
+      },
+      "bench": {
+        "mode": "bench",
+        "modelId": "Xenova/bge-small-en-v1.5",
+        "dtype": "fp32",
+        "pooling": "cls",
+        "maxTokens": 256,
+        "batchSize": 8,
+        "offlineLoadWorks": true,
+        "coldLoadMs": 295,
+        "warmLoadMs": 211,
+        "corpus": {
+          "timedChunks": 96,
+          "tokenStatsOverChunks": 104,
+          "wordsPerChunk": 200,
+          "meanTokens": 261.4,
+          "truncatedAtMaxTokens": 92
+        },
+        "singleThread": {
+          "seconds": 12.74,
+          "chunksPerSecond": 7.54
+        },
+        "tinyQualityCheck": {
+          "queries": 12,
+          "top1Correct": 12,
+          "dims": 384
+        },
+        "processPeakRssMiB": 654.2
+      },
+      "workers": {
+        "mode": "workers",
+        "modelId": "Xenova/bge-small-en-v1.5",
+        "dtype": "fp32",
+        "pooling": "cls",
+        "maxTokens": 256,
+        "batchSize": 8,
+        "allWorkersReadyMs": 747,
+        "workers": {
+          "count": 4,
+          "chunks": 96,
+          "seconds": 6.35,
+          "chunksPerSecond": 15.13,
+          "note": "each worker runs one single-threaded ONNX session; load time excluded"
+        },
+        "processPeakRssMiB": 1580.6
+      }
+    },
+    {
+      "modelId": "Xenova/bge-small-en-v1.5",
+      "dtype": "q8",
+      "download": {
+        "mode": "download",
+        "modelId": "Xenova/bge-small-en-v1.5",
+        "dtype": "q8",
+        "pooling": "cls",
+        "maxTokens": 256,
+        "batchSize": 8,
+        "downloadAndFirstLoadMs": 767,
+        "diskBytes": 34726871,
+        "diskMiB": 33.1,
+        "processPeakRssMiB": 205.3
+      },
+      "bench": {
+        "mode": "bench",
+        "modelId": "Xenova/bge-small-en-v1.5",
+        "dtype": "q8",
+        "pooling": "cls",
+        "maxTokens": 256,
+        "batchSize": 8,
+        "offlineLoadWorks": true,
+        "coldLoadMs": 175,
+        "warmLoadMs": 112,
+        "corpus": {
+          "timedChunks": 96,
+          "tokenStatsOverChunks": 104,
+          "wordsPerChunk": 200,
+          "meanTokens": 261.4,
+          "truncatedAtMaxTokens": 92
+        },
+        "singleThread": {
+          "seconds": 5.71,
+          "chunksPerSecond": 16.81
+        },
+        "tinyQualityCheck": {
+          "queries": 12,
+          "top1Correct": 12,
+          "dims": 384
+        },
+        "processPeakRssMiB": 385
+      },
+      "workers": {
+        "mode": "workers",
+        "modelId": "Xenova/bge-small-en-v1.5",
+        "dtype": "q8",
+        "pooling": "cls",
+        "maxTokens": 256,
+        "batchSize": 8,
+        "allWorkersReadyMs": 608,
+        "workers": {
+          "count": 4,
+          "chunks": 96,
+          "seconds": 2.76,
+          "chunksPerSecond": 34.81,
+          "note": "each worker runs one single-threaded ONNX session; load time excluded"
+        },
+        "processPeakRssMiB": 1045.2
+      }
+    }
+  ],
+  "quantDrift": [
+    {
+      "modelId": "Xenova/all-MiniLM-L6-v2",
+      "vectors": 32,
+      "meanCosineFp32VsQ8": 0.992,
+      "minCosineFp32VsQ8": 0.9897
+    },
+    {
+      "modelId": "Xenova/bge-small-en-v1.5",
+      "vectors": 32,
+      "meanCosineFp32VsQ8": 0.9971,
+      "minCosineFp32VsQ8": 0.9964
+    }
+  ]
+}
