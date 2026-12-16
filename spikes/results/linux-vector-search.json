@@ -1,0 +1,163 @@
+{
+  "spike": "vector-search",
+  "generatedAt": "2026-12-15T12:55:46.582Z",
+  "env": {
+    "platform": "linux",
+    "arch": "x64",
+    "osRelease": "7.0.0-1020-azure",
+    "node": "v22.23.5",
+    "cpuModel": "AMD EPYC 9V74 80-Core Processor",
+    "logicalCores": 4,
+    "totalMemMiB": 15983,
+    "ci": true
+  },
+  "method": "Seeded random unit vectors, dot-product scan keeping a size-10 list of the best scores, single main-thread scan vs vectors split across worker_threads (shared memory).",
+  "comfortableThresholdP50Ms": 50,
+  "largestTestedSizeWithMainThreadP50Within50Ms": 100000,
+  "results": [
+    {
+      "vectors": 10000,
+      "dims": 384,
+      "k": 10,
+      "vectorBytes": 15360000,
+      "vectorMiB": 14.6,
+      "generateMs": 41,
+      "mainThread": {
+        "queries": 200,
+        "p50Ms": 3.618,
+        "p99Ms": 3.825,
+        "maxMs": 4.295
+      },
+      "workers": {
+        "count": 4,
+        "queries": 200,
+        "p50Ms": 1.975,
+        "p99Ms": 2.882,
+        "maxMs": 6.149,
+        "sameTopKAsMainThread": true
+      },
+      "peakRssMiBAfterMainThreadRun": 71.4,
+      "peakRssMiBAfterWorkerRun": 127.9
+    },
+    {
+      "vectors": 25000,
+      "dims": 384,
+      "k": 10,
+      "vectorBytes": 38400000,
+      "vectorMiB": 36.6,
+      "generateMs": 87,
+      "mainThread": {
+        "queries": 200,
+        "p50Ms": 9.018,
+        "p99Ms": 9.491,
+        "maxMs": 10.366
+      },
+      "workers": {
+        "count": 4,
+        "queries": 200,
+        "p50Ms": 4.661,
+        "p99Ms": 6.562,
+        "maxMs": 7.518,
+        "sameTopKAsMainThread": true
+      },
+      "peakRssMiBAfterMainThreadRun": 127.9,
+      "peakRssMiBAfterWorkerRun": 166.5
+    },
+    {
+      "vectors": 50000,
+      "dims": 384,
+      "k": 10,
+      "vectorBytes": 76800000,
+      "vectorMiB": 73.2,
+      "generateMs": 174,
+      "mainThread": {
+        "queries": 200,
+        "p50Ms": 18.044,
+        "p99Ms": 28.915,
+        "maxMs": 39.674
+      },
+      "workers": {
+        "count": 4,
+        "queries": 200,
+        "p50Ms": 9.183,
+        "p99Ms": 16.458,
+        "maxMs": 18.02,
+        "sameTopKAsMainThread": true
+      },
+      "peakRssMiBAfterMainThreadRun": 193.3,
+      "peakRssMiBAfterWorkerRun": 241.9
+    },
+    {
+      "vectors": 75000,
+      "dims": 384,
+      "k": 10,
+      "vectorBytes": 115200000,
+      "vectorMiB": 109.9,
+      "generateMs": 265,
+      "mainThread": {
+        "queries": 200,
+        "p50Ms": 27.054,
+        "p99Ms": 27.982,
+        "maxMs": 31.883
+      },
+      "workers": {
+        "count": 4,
+        "queries": 200,
+        "p50Ms": 13.646,
+        "p99Ms": 17.336,
+        "maxMs": 18.419,
+        "sameTopKAsMainThread": true
+      },
+      "peakRssMiBAfterMainThreadRun": 303.9,
+      "peakRssMiBAfterWorkerRun": 353
+    },
+    {
+      "vectors": 100000,
+      "dims": 384,
+      "k": 10,
+      "vectorBytes": 153600000,
+      "vectorMiB": 146.5,
+      "generateMs": 355,
+      "mainThread": {
+        "queries": 200,
+        "p50Ms": 36.073,
+        "p99Ms": 36.761,
+        "maxMs": 41.574
+      },
+      "workers": {
+        "count": 4,
+        "queries": 200,
+        "p50Ms": 18.071,
+        "p99Ms": 26.186,
+        "maxMs": 28.685,
+        "sameTopKAsMainThread": true
+      },
+      "peakRssMiBAfterMainThreadRun": 451.5,
+      "peakRssMiBAfterWorkerRun": 499.9
+    },
+    {
+      "vectors": 500000,
+      "dims": 384,
+      "k": 10,
+      "vectorBytes": 768000000,
+      "vectorMiB": 732.4,
+      "generateMs": 1761,
+      "mainThread": {
+        "queries": 200,
+        "p50Ms": 180.296,
+        "p99Ms": 201.678,
+        "maxMs": 209.274
+      },
+      "workers": {
+        "count": 4,
+        "queries": 200,
+        "p50Ms": 89.607,
+        "p99Ms": 100.124,
+        "maxMs": 116.577,
+        "sameTopKAsMainThread": true
+      },
+      "peakRssMiBAfterMainThreadRun": 1184.6,
+      "peakRssMiBAfterWorkerRun": 1185.8
+    }
+  ]
+}

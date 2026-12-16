@@ -1,0 +1,45 @@
+{
+  "spike": "sqlite-install",
+  "generatedAt": "2026-12-15T12:54:00.744Z",
+  "env": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "osRelease": "25.6.0",
+    "node": "v22.5.1",
+    "cpuModel": "Apple M1 (Virtual)",
+    "logicalCores": 3,
+    "totalMemMiB": 7168,
+    "ci": true
+  },
+  "betterSqlite3": {
+    "version": "13.2.0",
+    "installWithoutScripts": {
+      "ok": true,
+      "ms": 571,
+      "stderrTail": ""
+    },
+    "loads": false,
+    "exitStatus": null,
+    "exitSignal": "SIGSEGV",
+    "loadError": "",
+    "spikesInstall": {
+      "loads": false,
+      "exitStatus": null,
+      "exitSignal": "SIGSEGV",
+      "loadError": ""
+    }
+  },
+  "nodeSqlite": {
+    "withoutFlag": {
+      "exitCode": 1,
+      "fts5Error": null,
+      "stdout": "",
+      "stderrFirstLines": "node:internal/modules/cjs/loader:1038\n      throw new ERR_UNKNOWN_BUILTIN_MODULE(request);\n      ^"
+    },
+    "withExperimentalSqliteFlag": {
+      "exitCode": 0,
+      "stdout": "ok",
+      "stderrFirstLines": "(node:1320) ExperimentalWarning: SQLite is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)"
+    }
+  }
+}
