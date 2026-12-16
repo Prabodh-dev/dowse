@@ -10,7 +10,7 @@ The first phase is a measured spike (see [docs/decisions](docs/decisions)) to de
 
 ## Run from source
 
-You need Node.js 22 or newer and [pnpm](https://pnpm.io).
+You need Node.js 22.16 or newer and [pnpm](https://pnpm.io).
 
 ```bash
 pnpm install
