@@ -1,9 +1,11 @@
 // Builds the markdown results tables from spikes/results/*.json.
 //   node report.mjs                       print to stdout (reads spikes/results)
 //   node report.mjs --dir <path> [--dir ...]  read result files from one or more other folders
+//   node report.mjs --scan-dir <path>     also read sqlite-install files (only) from <path>, for the
+//                                         Node version scan table; repeatable
 //   node report.mjs --write               replace the block between the results markers in the decision doc
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { resultsDir } from './lib.mjs';
 
 const START = '<!-- results:start -->';
@@ -11,26 +13,31 @@ const END = '<!-- results:end -->';
 const docPath = resolve(import.meta.dirname, '..', 'docs', 'decisions', '0001-phase-0-spike.md');
 
 const dirs = [];
+const scanDirs = [];
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
-  if (argv[i] === '--dir') {
-    const d = argv[++i];
-    if (!d) throw new Error('--dir needs a path');
-    dirs.push(resolve(d));
+  if (argv[i] === '--dir' || argv[i] === '--scan-dir') {
+    const d = argv[i + 1];
+    if (!d) throw new Error(`${argv[i]} needs a path`);
+    (argv[i] === '--dir' ? dirs : scanDirs).push(resolve(d));
+    i++;
   }
 }
 if (dirs.length === 0) dirs.push(resultsDir);
 
 const repoRoot = resolve(import.meta.dirname, '..');
-const results = dirs.flatMap((dir) =>
+const readDir = (dir) =>
   readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
     .sort()
     .map((f) => ({
       file: relative(repoRoot, join(dir, f)).split('\\').join('/'),
       ...JSON.parse(readFileSync(join(dir, f), 'utf8')),
-    })),
-);
+    }));
+const results = [
+  ...dirs.flatMap(readDir),
+  ...scanDirs.flatMap(readDir).filter((r) => r.spike === 'sqlite-install'),
+];
 const files = results.map((r) => r.file);
 const byKind = (kind) => results.filter((r) => r.spike === kind);
 const cmpNode = (a, b) => a.env.node.localeCompare(b.env.node, undefined, { numeric: true });
@@ -47,8 +54,20 @@ const table = (headers, rows) =>
 const machine = (r) =>
   `${r.env.platform}/${r.env.arch}, ${r.env.cpuModel}, ${r.env.logicalCores} logical cores, ${r.env.totalMemMiB} MiB RAM, Node ${r.env.node}${r.env.ci ? ' (GitHub-hosted runner)' : ''}`;
 
+// macOS peak-memory values written before the unit fix were 1024 times too small. They are not
+// shown as numbers.
+const rss = (r, value) =>
+  r.env.platform === 'darwin' && !r.peakRssUnitFixed ? 'not measured (unit bug)' : value;
+const exitText = (status, signal) =>
+  signal ??
+  (status > 0x7fffffff ? `crash, exit 0x${status.toString(16).toUpperCase()}` : `exit ${status}`);
+
 const out = [];
-out.push(`Result files read: ${files.map((f) => `\`${f}\``).join(', ')}.`, '');
+const perDir = [...dirs, ...scanDirs].map((d) => {
+  const n = results.filter((r) => dirname(resolve(repoRoot, r.file)) === d).length;
+  return `${n} from \`${relative(repoRoot, d).split('\\').join('/')}\``;
+});
+out.push(`Result files read: ${files.length} (${perDir.join(', ')}).`, '');
 
 // A. embeddings
 for (const r of byKind('embeddings')) {
@@ -80,8 +99,8 @@ for (const r of byKind('embeddings')) {
         c.workers?.workers
           ? `${c.workers.workers.chunksPerSecond} (${c.workers.workers.count} workers)`
           : undefined,
-        c.bench?.processPeakRssMiB,
-        c.workers?.processPeakRssMiB,
+        rss(r, c.bench?.processPeakRssMiB),
+        rss(r, c.workers?.processPeakRssMiB),
         c.bench?.offlineLoadWorks ? 'works' : c.bench ? 'failed' : undefined,
         c.bench?.tinyQualityCheck
           ? `${c.bench.tinyQualityCheck.top1Correct}/${c.bench.tinyQualityCheck.queries}`
@@ -142,7 +161,7 @@ for (const r of byKind('vector-search')) {
         x.workers.p99Ms,
         x.workers.count,
         x.workers.sameTopKAsMainThread ? 'yes' : 'NO',
-        x.peakRssMiBAfterWorkerRun,
+        rss(r, x.peakRssMiBAfterWorkerRun),
       ]),
     ),
     '',
@@ -156,8 +175,13 @@ const installs = byKind('sqlite-install').sort(cmpNode);
 if (installs.length > 0) {
   out.push('#### C. SQLite: which Node 22 versions work', '');
   const groups = new Map();
-  for (const r of installs) groups.set(r.env.platform, [...(groups.get(r.env.platform) ?? []), r]);
-  for (const [platform, rs] of groups) {
+  const groupKey = (r) => `${r.env.platform}, ${r.env.ci ? 'GitHub-hosted runner' : 'sandbox VM'}`;
+  for (const r of installs) groups.set(groupKey(r), [...(groups.get(groupKey(r)) ?? []), r]);
+  // CI runners first, then the sandbox VM scan.
+  const ordered = [...groups].sort(
+    ([a], [b]) => Number(a.includes('sandbox')) - Number(b.includes('sandbox')),
+  );
+  for (const [platform, rs] of ordered) {
     out.push(
       `Platform ${platform}. "bs3" is better-sqlite3 ${rs[0].betterSqlite3.version}, installed with install scripts disabled (prebuilt binary only, no compiler).`,
       '',
@@ -181,11 +205,11 @@ if (installs.length > 0) {
             b.installWithoutScripts.ok ? 'yes' : 'no',
             b.loads
               ? `yes (SQLite ${b.sqlite}, FTS5 ${b.fts5}, from ${b.loadedFrom ?? 'unknown'})`
-              : `no (${b.exitSignal ?? `exit ${b.exitStatus}`})`,
+              : `no (${exitText(b.exitStatus, b.exitSignal)})`,
             b.spikesInstall
               ? b.spikesInstall.loads
                 ? `${b.spikesInstall.loadedFile}${b.spikesInstall.buildDirPresent ? ' (a build/ folder exists)' : ''}`
-                : `does not load (${b.spikesInstall.exitSignal ?? `exit ${b.spikesInstall.exitStatus}`})`
+                : `does not load (${exitText(b.spikesInstall.exitStatus, b.spikesInstall.exitSignal)})`
               : 'not recorded',
             n.withoutFlag.exitCode === 0
               ? 'works, prints ExperimentalWarning'
