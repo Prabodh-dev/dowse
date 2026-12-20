@@ -9,6 +9,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -17,7 +18,8 @@ import { dirname, join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-const work = mkdtempSync(join(tmpdir(), 'dowse-pack-'));
+// The native realpath returns the long spelling on Windows, matching what the installed binary stores.
+const work = realpathSync.native(mkdtempSync(join(tmpdir(), 'dowse-pack-')));
 
 function fail(message) {
   throw new Error(`verify-pack: ${message}`);
