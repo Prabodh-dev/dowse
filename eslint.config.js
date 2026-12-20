@@ -3,6 +3,14 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import prettier from 'eslint-config-prettier';
 import tseslint from 'typescript-eslint';
 
+// dowse makes no network requests in this phase, and the source tree is checked for it.
+// The later phase that downloads an embedding model will add one explicit, documented
+// exception (a single file, with an eslint-disable comment that says why) instead of
+// loosening these rules.
+const NETWORK_MODULE = '^(node:)?(https?|http2|net|tls|dgram|dns)(/.*)?$';
+const NETWORK_MESSAGE = 'dowse must not make network requests (see eslint.config.js).';
+const NETWORK_GLOBALS = ['fetch', 'WebSocket', 'XMLHttpRequest', 'EventSource'];
+
 export default defineConfig(
   globalIgnores(['dist/', 'node_modules/', 'spikes/results/']),
   js.configs.recommended,
@@ -29,6 +37,40 @@ export default defineConfig(
         Buffer: 'readonly',
         clearTimeout: 'readonly',
       },
+    },
+  },
+  {
+    files: ['src/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ regex: NETWORK_MODULE, message: NETWORK_MESSAGE }] },
+      ],
+      'no-restricted-globals': [
+        'error',
+        ...NETWORK_GLOBALS.map((name) => ({ name, message: NETWORK_MESSAGE })),
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...NETWORK_GLOBALS.flatMap((property) =>
+          ['globalThis', 'global', 'self', 'window'].map((object) => ({
+            object,
+            property,
+            message: NETWORK_MESSAGE,
+          })),
+        ),
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: `ImportExpression[source.value=/${NETWORK_MODULE.replaceAll('/', '\\/')}/]`,
+          message: NETWORK_MESSAGE,
+        },
+        {
+          selector: `CallExpression[callee.name='require'][arguments.0.value=/${NETWORK_MODULE.replaceAll('/', '\\/')}/]`,
+          message: NETWORK_MESSAGE,
+        },
+      ],
     },
   },
   prettier,
