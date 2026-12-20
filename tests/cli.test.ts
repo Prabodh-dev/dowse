@@ -31,6 +31,6 @@ describe('built CLI', () => {
   it('rejects unknown arguments with exit code 2', () => {
     const res = spawnSync(process.execPath, [cli, '--nope'], { encoding: 'utf8' });
     expect(res.status).toBe(2);
-    expect(res.stderr).toContain('unknown argument');
+    expect(res.stderr).toContain('unknown command');
   });
 });
