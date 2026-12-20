@@ -1,0 +1,253 @@
+import { chmodSync, existsSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { MIGRATIONS } from '../src/store/schema.js';
+import { SqliteStore, openDatabase, runMigrations } from '../src/store/sqlite.js';
+import type { ChunkInput } from '../src/store/types.js';
+import { buildFtsQuery } from '../src/search/query.js';
+import { cleanupTempDirs, tempDir } from './helpers.js';
+
+afterEach(cleanupTempDirs);
+
+const chunk = (ordinal: number, text: string, startLine = 1, endLine = 1): ChunkInput => ({
+  ordinal,
+  text,
+  startLine,
+  endLine,
+});
+
+function newStore(): { store: SqliteStore; dbPath: string; dir: string } {
+  const dir = tempDir();
+  const dbPath = path.join(dir, 'data', 'dowse.db');
+  return { store: new SqliteStore(dbPath), dbPath, dir };
+}
+
+function addFile(store: SqliteStore, root: string, rel: string, texts: string[]): number {
+  const r = store.upsertRoot(root);
+  store.writeFile({
+    rootId: r.id,
+    relPath: rel,
+    absPath: path.join(root, rel),
+    size: 1,
+    mtimeMs: 1,
+    hash: `h-${rel}`,
+    chunks: texts.map((t, i) => chunk(i, t, i + 1, i + 1)),
+  });
+  return r.id;
+}
+
+const hits = (store: SqliteStore, q: string) =>
+  store.search(buildFtsQuery(q) ?? '""', { limit: 50 });
+
+describe('schema migrations', () => {
+  it('creates the whole schema in a fresh database', () => {
+    const db = openDatabase(':memory:');
+    expect(db.pragma('user_version', { simple: true })).toBe(0);
+    expect(runMigrations(db)).toBe(MIGRATIONS.length);
+    expect(db.pragma('user_version', { simple: true })).toBe(MIGRATIONS.length);
+    const names = (
+      db.prepare("SELECT name FROM sqlite_master WHERE type IN ('table','trigger')").all() as {
+        name: string;
+      }[]
+    ).map((r) => r.name);
+    for (const expected of [
+      'roots',
+      'files',
+      'chunks',
+      'chunks_fts',
+      'chunks_ai',
+      'chunks_ad',
+      'chunks_au',
+    ]) {
+      expect(names).toContain(expected);
+    }
+    db.close();
+  });
+
+  it('upgrades an existing database from version 0 to the current version', () => {
+    const dir = tempDir();
+    const file = path.join(dir, 'old.db');
+    const db = openDatabase(file);
+    db.exec('CREATE TABLE unrelated (x)'); // a database that exists but was never versioned
+    expect(db.pragma('user_version', { simple: true })).toBe(0);
+    runMigrations(db);
+    expect(db.pragma('user_version', { simple: true })).toBe(MIGRATIONS.length);
+    db.close();
+    const again = openDatabase(file);
+    expect(runMigrations(again)).toBe(MIGRATIONS.length); // running twice is a no-op
+    again.close();
+  });
+
+  it('applies several steps in order and only the missing ones', () => {
+    const db = openDatabase(':memory:');
+    const steps = [
+      { version: 1, sql: 'CREATE TABLE a (x)' },
+      { version: 2, sql: 'CREATE TABLE b (x)' },
+      { version: 3, sql: 'ALTER TABLE a ADD COLUMN y' },
+    ];
+    db.pragma('user_version = 1');
+    db.exec('CREATE TABLE a (x)');
+    expect(runMigrations(db, steps)).toBe(3);
+    expect(db.pragma('user_version', { simple: true })).toBe(3);
+    const tables = (
+      db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]
+    ).map((r) => r.name);
+    expect(tables).toContain('b');
+    db.close();
+  });
+
+  it('rolls a failed step back and keeps the old version', () => {
+    const db = openDatabase(':memory:');
+    runMigrations(db, [{ version: 1, sql: 'CREATE TABLE a (x)' }]);
+    expect(() =>
+      runMigrations(db, [
+        { version: 1, sql: 'CREATE TABLE a (x)' },
+        { version: 2, sql: 'CREATE TABLE b (x); THIS IS NOT SQL' },
+      ]),
+    ).toThrow();
+    expect(db.pragma('user_version', { simple: true })).toBe(1);
+    const tables = (
+      db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]
+    ).map((r) => r.name);
+    expect(tables).not.toContain('b');
+    db.close();
+  });
+
+  it('refuses a database from a newer dowse', () => {
+    const db = openDatabase(':memory:');
+    db.pragma('user_version = 99');
+    expect(() => runMigrations(db)).toThrow(/newer dowse/);
+    db.close();
+  });
+});
+
+describe('SqliteStore', () => {
+  it('creates the data folder and database, with owner-only permissions where supported', () => {
+    const { store, dbPath } = newStore();
+    expect(existsSync(dbPath)).toBe(true);
+    if (process.platform !== 'win32') {
+      expect(statSync(dbPath).mode & 0o777).toBe(0o600);
+      expect(statSync(path.dirname(dbPath)).mode & 0o777).toBe(0o700);
+    }
+    store.close();
+  });
+
+  it('finds chunks with bm25 ranking, line ranges and a snippet', () => {
+    const { store } = newStore();
+    addFile(store, '/r', 'a.txt', ['alpha beta gamma', 'beta beta beta delta']);
+    const found = hits(store, 'beta');
+    expect(found).toHaveLength(2);
+    expect(found[0]?.startLine).toBe(2); // more occurrences ranks first
+    expect(found[0]?.score).toBeGreaterThan(found[1]?.score ?? Infinity);
+    expect(found[0]?.snippet).toContain('\u0001beta\u0002');
+    expect(found[0]?.relPath).toBe('a.txt');
+    store.close();
+  });
+
+  it('removes FTS rows when a file is replaced', () => {
+    const { store } = newStore();
+    const rootId = addFile(store, '/r', 'a.txt', ['oldword here']);
+    expect(hits(store, 'oldword')).toHaveLength(1);
+    store.writeFile({
+      rootId,
+      relPath: 'a.txt',
+      absPath: '/r/a.txt',
+      size: 2,
+      mtimeMs: 2,
+      hash: 'new',
+      chunks: [chunk(0, 'newword here')],
+    });
+    expect(hits(store, 'oldword')).toHaveLength(0);
+    expect(hits(store, 'newword')).toHaveLength(1);
+    expect(store.stats().chunks).toBe(1);
+    store.close();
+  });
+
+  it('removes a file and its FTS rows together', () => {
+    const { store } = newStore();
+    const rootId = addFile(store, '/r', 'a.txt', ['findme']);
+    const file = store.listFiles(rootId)[0];
+    store.removeFile(file?.id ?? -1);
+    expect(hits(store, 'findme')).toHaveLength(0);
+    expect(store.stats()).toMatchObject({ files: 0, chunks: 0 });
+    store.close();
+  });
+
+  it('removes a root with all its files, chunks and FTS rows, and leaves other roots alone', () => {
+    const { store } = newStore();
+    const one = addFile(store, '/one', 'a.txt', ['sharedterm one']);
+    addFile(store, '/two', 'b.txt', ['sharedterm two']);
+    expect(hits(store, 'sharedterm')).toHaveLength(2);
+    const removed = store.removeRoot(one);
+    expect(removed).toEqual({ files: 1, chunks: 1 });
+    const left = hits(store, 'sharedterm');
+    expect(left).toHaveLength(1);
+    expect(left[0]?.rootPath).toBe('/two');
+    expect(store.listRoots().map((r) => r.path)).toEqual(['/two']);
+    store.close();
+  });
+
+  it('removeAll empties everything', () => {
+    const { store } = newStore();
+    addFile(store, '/one', 'a.txt', ['x1', 'y1']);
+    addFile(store, '/two', 'b.txt', ['x2']);
+    expect(store.removeAll()).toEqual({ files: 2, chunks: 3 });
+    expect(store.stats()).toMatchObject({ roots: 0, files: 0, chunks: 0 });
+    expect(hits(store, 'x1')).toHaveLength(0);
+    store.close();
+  });
+
+  it('cascades a root delete to chunks and the FTS index even without explicit deletes', () => {
+    const { store, dbPath } = newStore();
+    const rootId = addFile(store, '/r', 'a.txt', ['cascadeword']);
+    store.close();
+    const db = openDatabase(dbPath);
+    db.prepare('DELETE FROM roots WHERE id = ?').run(rootId);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM chunks').get()).toEqual({ n: 0 });
+    expect(
+      db.prepare("SELECT COUNT(*) AS n FROM chunks_fts WHERE chunks_fts MATCH 'cascadeword'").get(),
+    ).toEqual({ n: 0 });
+    expect(
+      db.prepare("INSERT INTO chunks_fts (chunks_fts) VALUES ('integrity-check')").run(),
+    ).toBeDefined();
+    db.close();
+  });
+
+  it('limits a search to a folder', () => {
+    const { store } = newStore();
+    addFile(store, path.join(path.sep, 'r', 'one'), 'a.txt', ['needle']);
+    addFile(store, path.join(path.sep, 'r', 'onetwo'), 'b.txt', ['needle']);
+    const prefix = path.join(path.sep, 'r', 'one') + path.sep;
+    const found = store.search('"needle"', { limit: 10, pathPrefix: prefix });
+    expect(found.map((h) => h.relPath)).toEqual(['a.txt']);
+    store.close();
+  });
+
+  it('two connections can read and write the same database', () => {
+    const { store: a, dbPath } = newStore();
+    const b = new SqliteStore(dbPath);
+    addFile(a, '/a', 'one.txt', ['fromfirst']);
+    addFile(b, '/b', 'two.txt', ['fromsecond']);
+    expect(hits(a, 'fromsecond')).toHaveLength(1);
+    expect(hits(b, 'fromfirst')).toHaveLength(1);
+    for (let i = 0; i < 50; i++) {
+      addFile(i % 2 === 0 ? a : b, '/a', `f${i}.txt`, [`word${i}`]);
+    }
+    expect(a.stats().files).toBe(52);
+    expect(b.stats().files).toBe(52);
+    a.close();
+    b.close();
+    const check = openDatabase(dbPath);
+    expect(check.pragma('integrity_check', { simple: true })).toBe('ok');
+    check.close();
+  });
+
+  it('survives chmod-ing the file read-write again', () => {
+    const { store, dbPath } = newStore();
+    store.close();
+    if (process.platform !== 'win32') chmodSync(dbPath, 0o600);
+    const again = new SqliteStore(dbPath);
+    expect(again.stats().schemaVersion).toBe(MIGRATIONS.length);
+    again.close();
+  });
+});

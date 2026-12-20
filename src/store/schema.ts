@@ -1,0 +1,72 @@
+/**
+ * Schema, versioned with PRAGMA user_version. Each entry upgrades the database by one version.
+ *
+ * Full-text index: an external-content FTS5 table over chunks.text, kept in sync by triggers,
+ * so deleting a chunk (directly or through a cascade) removes its FTS row in the same transaction.
+ *
+ * Tokenizer: unicode61 with remove_diacritics 2. It splits on anything that is not a letter or
+ * digit (so snake_case and file-names split into words), folds case, and folds accents in a
+ * way that also works for characters outside Latin-1. There is no stemming: searching
+ * "configure" does not find "configuration"; use a trailing * (conf*) for prefix matches.
+ */
+export interface Migration {
+  version: number;
+  sql: string;
+}
+
+export const MIGRATIONS: readonly Migration[] = [
+  {
+    version: 1,
+    sql: `
+CREATE TABLE roots (
+  id INTEGER PRIMARY KEY,
+  path TEXT NOT NULL UNIQUE,
+  added_at INTEGER NOT NULL,
+  last_indexed_at INTEGER
+);
+
+CREATE TABLE files (
+  id INTEGER PRIMARY KEY,
+  root_id INTEGER NOT NULL REFERENCES roots(id) ON DELETE CASCADE,
+  rel_path TEXT NOT NULL,
+  abs_path TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  mtime_ms REAL NOT NULL,
+  hash TEXT NOT NULL,
+  indexed_at INTEGER NOT NULL,
+  UNIQUE (root_id, rel_path)
+);
+CREATE INDEX files_abs_path ON files (abs_path);
+
+CREATE TABLE chunks (
+  id INTEGER PRIMARY KEY,
+  file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  ordinal INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  start_line INTEGER NOT NULL,
+  end_line INTEGER NOT NULL,
+  UNIQUE (file_id, ordinal)
+);
+
+CREATE VIRTUAL TABLE chunks_fts USING fts5(
+  text,
+  content = 'chunks',
+  content_rowid = 'id',
+  tokenize = 'unicode61 remove_diacritics 2'
+);
+
+CREATE TRIGGER chunks_ai AFTER INSERT ON chunks BEGIN
+  INSERT INTO chunks_fts (rowid, text) VALUES (new.id, new.text);
+END;
+CREATE TRIGGER chunks_ad AFTER DELETE ON chunks BEGIN
+  INSERT INTO chunks_fts (chunks_fts, rowid, text) VALUES ('delete', old.id, old.text);
+END;
+CREATE TRIGGER chunks_au AFTER UPDATE OF text ON chunks BEGIN
+  INSERT INTO chunks_fts (chunks_fts, rowid, text) VALUES ('delete', old.id, old.text);
+  INSERT INTO chunks_fts (rowid, text) VALUES (new.id, new.text);
+END;
+`,
+  },
+];
+
+export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;
