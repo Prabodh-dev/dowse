@@ -1,35 +1,36 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { createInterface } from 'node:readline/promises';
+import { checkNodeVersion } from './nodeVersion.js';
+import { readPackage } from './pkg.js';
 
-const USAGE = `dowse - local-first, offline semantic search for your own files
-
-Usage:
-  dowse --version    Print the version
-  dowse --help       Print this message
-
-dowse is at a very early stage. There are no other commands yet.
-`;
-
-function readVersion(): string {
-  const url = new URL('../package.json', import.meta.url);
-  const pkg = JSON.parse(readFileSync(url, 'utf8')) as { version: string };
-  return pkg.version;
+// Check the Node.js version before loading anything else. The SQLite binding is a native module
+// and is imported dynamically (see store/index.ts), so an old Node.js gets this message instead
+// of a crash.
+const check = checkNodeVersion(process.versions.node, readPackage().engines.node);
+if (!check.ok) {
+  process.stderr.write(`${check.message}\n`);
+  process.exit(1);
 }
 
-function main(argv: readonly string[]): number {
-  const args = argv.slice(2);
-  const first = args[0];
+const { run } = await import('./main.js');
 
-  if (first === undefined || first === '--help' || first === '-h') {
-    process.stdout.write(USAGE);
-    return 0;
-  }
-  if (first === '--version' || first === '-v') {
-    process.stdout.write(`${readVersion()}\n`);
-    return 0;
-  }
-  process.stderr.write(`dowse: unknown argument '${first}'\n\n${USAGE}`);
-  return 2;
-}
-
-process.exitCode = main(process.argv);
+process.exitCode = await run(process.argv.slice(2), {
+  env: process.env,
+  cwd: process.cwd(),
+  platform: process.platform,
+  homedir: homedir(),
+  stdout: process.stdout,
+  stderr: process.stderr,
+  stdoutIsTTY: process.stdout.isTTY,
+  stdinIsTTY: process.stdin.isTTY,
+  confirm: async (question) => {
+    const rl = createInterface({ input: process.stdin, output: process.stderr });
+    try {
+      const answer = await rl.question(question);
+      return /^y(es)?$/i.test(answer.trim());
+    } finally {
+      rl.close();
+    }
+  },
+});
