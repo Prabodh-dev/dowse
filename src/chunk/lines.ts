@@ -1,0 +1,128 @@
+import type { Chunk, Chunker } from './types.js';
+
+/** All the chunking numbers, in one place. */
+export const CHUNK_SETTINGS = {
+  /** A chunk is closed at a blank line once it has at least this many words. */
+  minWords: 150,
+  /** A chunk never grows past this many words, except for one unsplittable line. */
+  maxWords: 200,
+  /** The next chunk starts with up to this many words of the previous one. */
+  overlapWords: 25,
+  /** Safety net for text with very long words or no spaces (minified files, some scripts). */
+  maxChars: 2400,
+} as const;
+
+interface Unit {
+  /** 1-based line number in the file. */
+  line: number;
+  text: string;
+  words: number;
+  blank: boolean;
+}
+
+function countWords(text: string): number {
+  const trimmed = text.trim();
+  return trimmed === '' ? 0 : trimmed.split(/\s+/).length;
+}
+
+/** Splits one over-long line into pieces that respect the word and character limits. */
+function splitLongLine(text: string, settings: typeof CHUNK_SETTINGS): string[] {
+  const pieces: string[] = [];
+  const words = text.trim().split(/\s+/);
+  for (let i = 0; i < words.length; i += settings.maxWords) {
+    let piece = words.slice(i, i + settings.maxWords).join(' ');
+    while (piece.length > settings.maxChars) {
+      let cut = piece.lastIndexOf(' ', settings.maxChars);
+      if (cut < settings.maxChars / 2) cut = settings.maxChars;
+      // Do not cut a surrogate pair in half.
+      const code = piece.charCodeAt(cut - 1);
+      if (code >= 0xd800 && code <= 0xdbff) cut -= 1;
+      pieces.push(piece.slice(0, cut).trim());
+      piece = piece.slice(cut).trim();
+    }
+    if (piece !== '') pieces.push(piece);
+  }
+  return pieces;
+}
+
+function toUnits(text: string, settings: typeof CHUNK_SETTINGS): Unit[] {
+  const units: Unit[] = [];
+  const lines = text.split('\n');
+  lines.forEach((raw, index) => {
+    const line = index + 1;
+    const words = countWords(raw);
+    if (words === 0) {
+      units.push({ line, text: '', words: 0, blank: true });
+    } else if (words > settings.maxWords || raw.length > settings.maxChars) {
+      for (const piece of splitLongLine(raw, settings)) {
+        units.push({ line, text: piece, words: countWords(piece), blank: false });
+      }
+    } else {
+      units.push({ line, text: raw.trimEnd(), words, blank: false });
+    }
+  });
+  return units;
+}
+
+/**
+ * Splits text into chunks of roughly 150 to 200 words along line boundaries. A chunk is closed
+ * at a blank line (a paragraph break) once it is big enough, or just before a line that would
+ * push it past the maximum. Each chunk repeats the last few words of the one before it, and
+ * remembers which lines of the file it came from.
+ */
+export class LineChunker implements Chunker {
+  constructor(private readonly settings: typeof CHUNK_SETTINGS = CHUNK_SETTINGS) {}
+
+  chunk(text: string): Chunk[] {
+    const { minWords, maxWords, overlapWords, maxChars } = this.settings;
+    const units = toUnits(text, this.settings);
+    const chunks: Chunk[] = [];
+    const n = units.length;
+    let i = 0;
+    while (i < n) {
+      while (i < n && units[i]?.blank) i++;
+      if (i >= n) break;
+      const start = i;
+      let words = 0;
+      let chars = 0;
+      let j = i;
+      while (j < n) {
+        const u = units[j];
+        if (!u) break;
+        if (words >= minWords && u.blank) break;
+        if (words >= minWords && words + u.words > maxWords) break;
+        // Words are not enough for text without spaces, so the size in characters is capped too.
+        if (j > start && chars + u.text.length + 1 > maxChars) break;
+        words += u.words;
+        chars += u.text.length + 1;
+        j++;
+      }
+      let last = j - 1;
+      while (last > start && units[last]?.blank) last--;
+      const first = units[start];
+      const end = units[last];
+      if (!first || !end) break;
+      chunks.push({
+        ordinal: chunks.length,
+        text: units
+          .slice(start, last + 1)
+          .map((u) => u.text)
+          .join('\n'),
+        startLine: first.line,
+        endLine: end.line,
+      });
+      if (!units.slice(j).some((u) => !u.blank)) break;
+      // Walk back from j to repeat a little of this chunk at the start of the next one.
+      let k = j;
+      let overlap = 0;
+      while (k > start + 1) {
+        const prev = units[k - 1];
+        if (!prev || overlap + prev.words > overlapWords || prev.text.length > maxChars / 4) break;
+        overlap += prev.words;
+        k--;
+      }
+      i = k;
+    }
+    return chunks;
+  }
+}
