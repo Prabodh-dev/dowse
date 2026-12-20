@@ -8,7 +8,7 @@ const made: string[] = [];
 
 /** A fresh temporary folder, resolved to its real path (macOS temp folders are symlinks). */
 export function tempDir(prefix = 'dowse-test-'): string {
-  const dir = realpathSync(mkdtempSync(path.join(tmpdir(), prefix)));
+  const dir = realpathSync.native(mkdtempSync(path.join(tmpdir(), prefix)));
   made.push(dir);
   return dir;
 }
