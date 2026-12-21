@@ -3,9 +3,14 @@ import Database from 'better-sqlite3';
 import { chmodSync, closeSync, mkdirSync, openSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { CliError } from '../errors.js';
+import type { VectorBlock } from '../vector/types.js';
 import { LATEST_SCHEMA_VERSION, MIGRATIONS, type Migration } from './schema.js';
 import type {
+  ChunkHit,
+  ChunkText,
   FileRecord,
+  IndexModel,
+  VectorRow,
   FileWrite,
   RemovedCounts,
   RootRecord,
@@ -205,9 +210,11 @@ export class SqliteStore implements Store {
     return this.db.transaction(() => {
       const files = this.count('SELECT COUNT(*) AS n FROM files');
       const chunks = this.count('SELECT COUNT(*) AS n FROM chunks');
+      this.db.prepare('DELETE FROM vectors').run();
       this.db.prepare('DELETE FROM chunks').run();
       this.db.prepare('DELETE FROM files').run();
       this.db.prepare('DELETE FROM roots').run();
+      this.db.prepare("DELETE FROM meta WHERE key = 'index_model'").run();
       return { files, chunks };
     })();
   }
@@ -260,14 +267,152 @@ export class SqliteStore implements Store {
     const last = this.db.prepare('SELECT MAX(last_indexed_at) AS t FROM roots').get() as {
       t: number | null;
     };
+    const embedded = this.count('SELECT COUNT(*) AS n FROM vectors');
+    const chunks = this.count('SELECT COUNT(*) AS n FROM chunks');
     return {
       schemaVersion: this.db.pragma('user_version', { simple: true }) as number,
+      embedded,
+      missing: chunks - embedded,
+      indexModel: this.getIndexModel(),
       roots: this.count('SELECT COUNT(*) AS n FROM roots'),
       files: this.count('SELECT COUNT(*) AS n FROM files'),
-      chunks: this.count('SELECT COUNT(*) AS n FROM chunks'),
+      chunks,
       lastIndexedAt: last.t,
       dbBytes: this.diskBytes(),
     };
+  }
+
+  getIndexModel(): IndexModel | null {
+    const row = this.db.prepare("SELECT value FROM meta WHERE key = 'index_model'").get() as
+      { value: string } | undefined;
+    if (!row) return null;
+    return JSON.parse(row.value) as IndexModel;
+  }
+
+  useIndexModel(model: IndexModel): number {
+    return this.db.transaction(() => {
+      const current = this.getIndexModel();
+      if (
+        current &&
+        current.modelId === model.modelId &&
+        current.dtype === model.dtype &&
+        current.dim === model.dim
+      ) {
+        return 0;
+      }
+      const cleared = this.count('SELECT COUNT(*) AS n FROM vectors');
+      this.db.prepare('DELETE FROM vectors').run();
+      this.db
+        .prepare(
+          "INSERT INTO meta (key, value) VALUES ('index_model', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+        )
+        .run(JSON.stringify(model));
+      return cleared;
+    })();
+  }
+
+  chunksMissingVectors(limit: number): ChunkText[] {
+    return this.db
+      .prepare(
+        `SELECT c.id, c.text FROM chunks c
+         LEFT JOIN vectors v ON v.chunk_id = c.id
+         WHERE v.chunk_id IS NULL ORDER BY c.id LIMIT ?`,
+      )
+      .all(limit) as ChunkText[];
+  }
+
+  writeVectors(model: IndexModel, rows: readonly VectorRow[]): void {
+    this.db.transaction(() => {
+      const current = this.getIndexModel();
+      if (!current || current.modelId !== model.modelId || current.dtype !== model.dtype) {
+        throw new CliError('the index uses a different model; vectors were not stored');
+      }
+      const insert = this.db.prepare(
+        'INSERT OR REPLACE INTO vectors (chunk_id, model_id, dtype, dim, vector) VALUES (?, ?, ?, ?, ?)',
+      );
+      for (const row of rows) {
+        if (row.vector.length !== model.dim) {
+          throw new CliError(
+            `a vector has ${row.vector.length} dimensions but the model has ${model.dim}`,
+          );
+        }
+        const bytes = Buffer.from(row.vector.buffer, row.vector.byteOffset, row.vector.byteLength);
+        insert.run(row.chunkId, model.modelId, model.dtype, model.dim, bytes);
+      }
+    })();
+  }
+
+  loadVectors(model: IndexModel, pathPrefix?: string): VectorBlock {
+    const scope = pathPrefix === undefined ? '' : 'AND substr(f.abs_path, 1, ?) = ?';
+    const join =
+      pathPrefix === undefined
+        ? ''
+        : 'JOIN chunks c ON c.id = v.chunk_id JOIN files f ON f.id = c.file_id';
+    const params: (string | number)[] = [model.modelId, model.dtype];
+    if (pathPrefix !== undefined) params.push(pathPrefix.length, pathPrefix);
+    const where = `WHERE v.model_id = ? AND v.dtype = ? ${scope}`;
+    const total = (
+      this.db.prepare(`SELECT COUNT(*) AS n FROM vectors v ${join} ${where}`).get(...params) as {
+        n: number;
+      }
+    ).n;
+    const dim = model.dim;
+    const data = new Float32Array(total * dim);
+    const bytes = new Uint8Array(data.buffer);
+    const ids: number[] = [];
+    const rows = this.db
+      .prepare(
+        `SELECT v.chunk_id, v.dim, v.vector FROM vectors v ${join} ${where} ORDER BY v.chunk_id`,
+      )
+      .raw()
+      .iterate(...params) as IterableIterator<[number, number, Buffer]>;
+    for (const [chunkId, rowDim, blob] of rows) {
+      if (rowDim !== dim || blob.length !== dim * 4) {
+        throw new CliError(
+          `the index holds a vector of ${rowDim} dimensions but ${model.modelId} has ${dim}. ` +
+            'Run dowse index to rebuild the vectors.',
+        );
+      }
+      blob.copy(bytes, ids.length * dim * 4);
+      ids.push(chunkId);
+    }
+    return { ids, data, dimension: dim };
+  }
+
+  chunkHits(chunkIds: readonly number[]): ChunkHit[] {
+    if (chunkIds.length === 0) return [];
+    const marks = chunkIds.map(() => '?').join(',');
+    const rows = this.db
+      .prepare(
+        `SELECT c.id, r.path AS root_path, f.rel_path, f.abs_path, c.start_line, c.end_line, c.text
+         FROM chunks c JOIN files f ON f.id = c.file_id JOIN roots r ON r.id = f.root_id
+         WHERE c.id IN (${marks})`,
+      )
+      .all(...chunkIds) as {
+      id: number;
+      root_path: string;
+      rel_path: string;
+      abs_path: string;
+      start_line: number;
+      end_line: number;
+      text: string;
+    }[];
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const hits: ChunkHit[] = [];
+    for (const id of chunkIds) {
+      const r = byId.get(id);
+      if (!r) continue;
+      hits.push({
+        chunkId: id,
+        rootPath: r.root_path,
+        relPath: r.rel_path,
+        absPath: r.abs_path,
+        startLine: r.start_line,
+        endLine: r.end_line,
+        text: r.text,
+      });
+    }
+    return hits;
   }
 
   close(): void {

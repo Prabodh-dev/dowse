@@ -67,6 +67,27 @@ CREATE TRIGGER chunks_au AFTER UPDATE OF text ON chunks BEGIN
 END;
 `,
   },
+  {
+    version: 2,
+    // Vectors for semantic search. One row per chunk, deleted with its chunk (ON DELETE CASCADE,
+    // which runs because foreign_keys is on). The vector is dim little-endian float32 values.
+    // meta records which model the index uses; only that model's vectors are kept.
+    sql: `
+CREATE TABLE meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+CREATE TABLE vectors (
+  chunk_id INTEGER PRIMARY KEY REFERENCES chunks(id) ON DELETE CASCADE,
+  model_id TEXT NOT NULL,
+  dtype TEXT NOT NULL,
+  dim INTEGER NOT NULL,
+  vector BLOB NOT NULL
+);
+CREATE INDEX vectors_model ON vectors (model_id, dtype);
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;
