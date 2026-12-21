@@ -3,6 +3,8 @@ import type { Context } from '../context.js';
 import { DB_FILE_NAME, dataDir } from '../paths.js';
 import { UsageError } from '../errors.js';
 import path from 'node:path';
+import { defaultProvider } from '../embed/provider.js';
+import type { EmbedderProvider } from '../embed/types.js';
 
 export function homeFor(ctx: Context): string {
   return dataDir({ platform: ctx.platform, env: ctx.env, homedir: ctx.homedir });
@@ -27,4 +29,15 @@ export function parse<T extends ParseArgsConfig>(args: string[], config: T) {
 export function printable(text: string): string {
   // eslint-disable-next-line no-control-regex
   return text.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KiB`;
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MiB`;
+  return `${(bytes / 1024 ** 3).toFixed(2)} GiB`;
+}
+
+export function providerFor(ctx: Context): EmbedderProvider {
+  return ctx.embedders ?? defaultProvider(homeFor(ctx));
 }

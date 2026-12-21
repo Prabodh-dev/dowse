@@ -2,14 +2,7 @@ import { statSync } from 'node:fs';
 import { UsageError } from '../errors.js';
 import { openStore } from '../store/index.js';
 import type { Context } from '../context.js';
-import { dbPathFor, homeFor, parse } from './shared.js';
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KiB`;
-  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MiB`;
-  return `${(bytes / 1024 ** 3).toFixed(2)} GiB`;
-}
+import { dbPathFor, formatBytes, homeFor, parse } from './shared.js';
 
 export async function runStatus(args: string[], ctx: Context): Promise<number> {
   const { positionals } = parse(args, { options: {} });
@@ -48,6 +41,14 @@ export async function runStatus(args: string[], ctx: Context): Promise<number> {
       ['Folders', String(s.roots)],
       ['Files', String(s.files)],
       ['Chunks', String(s.chunks)],
+      [
+        'Embedding model',
+        s.indexModel
+          ? `${s.indexModel.modelId} (${s.indexModel.dtype}, ${s.indexModel.dim} dimensions)`
+          : 'none yet',
+      ],
+      ['Embedded chunks', `${s.embedded} of ${s.chunks}`],
+      ['Missing embeddings', String(s.missing)],
       ['Last indexed', when(s.lastIndexedAt)],
       ['Node.js', process.version],
     );

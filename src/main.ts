@@ -2,6 +2,7 @@ import { CliError, UsageError } from './errors.js';
 import type { Context } from './context.js';
 import { runForget } from './commands/forget.js';
 import { runIndex } from './commands/index.js';
+import { runModel } from './commands/model.js';
 import { runSearch } from './commands/search.js';
 import { runStatus } from './commands/status.js';
 import { readPackage } from './pkg.js';
@@ -9,11 +10,16 @@ import { readPackage } from './pkg.js';
 export const USAGE = `dowse - local-first, offline search for your own files
 
 Usage:
-  dowse index [--max-file-size <size>] <folder>...
-                       Read the text files in the folders into the local index
-  dowse search [--limit N] [--json] [--path <folder>] <query>
-                       Keyword search over everything indexed (every word must match;
-                       "in quotes" is a phrase; conf* is a prefix)
+  dowse index [--max-file-size <size>] [--no-embed] [--model <name>] <folder>...
+                       Read the text files in the folders into the local index, and
+                       embed them if an embedding model is installed
+  dowse search [--mode keyword|semantic] [--limit N] [--json] [--path <folder>] <query>
+                       Keyword search (the default): every word must match; "in quotes"
+                       is a phrase; conf* is a prefix. Semantic search finds text by
+                       meaning and needs a downloaded model.
+  dowse model download [--model minilm|bge-small] [--yes]
+                       Download an embedding model (the only command that uses the network)
+  dowse model status   Show which models are installed and which one the index uses
   dowse status         Show what is indexed and where the data lives
   dowse forget <folder>
   dowse forget --all [--yes]
@@ -21,7 +27,7 @@ Usage:
   dowse --version      Print the version
   dowse --help         Print this message
 
-Everything stays on this computer. Set DOWSE_HOME to keep the data somewhere else.
+Everything stays on this computer. Only 'dowse model download' uses the network. Set DOWSE_HOME to keep the data somewhere else.
 Exit codes: 0 success, 1 error, 2 bad usage.
 `;
 
@@ -45,6 +51,8 @@ export async function run(argv: readonly string[], ctx: Context): Promise<number
         return await runSearch(rest, ctx);
       case 'status':
         return await runStatus(rest, ctx);
+      case 'model':
+        return await runModel(rest, ctx);
       case 'forget':
         return await runForget(rest, ctx);
       default:

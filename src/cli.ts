@@ -15,6 +15,15 @@ if (!check.ok) {
 
 const { run } = await import('./main.js');
 
+// Ctrl+C asks long jobs to stop at the next safe point, so workers and the database are closed
+// properly. A second Ctrl+C quits at once.
+const interrupt = new AbortController();
+process.on('SIGINT', () => {
+  if (interrupt.signal.aborted) process.exit(130);
+  interrupt.abort();
+  process.stderr.write('\nStopping after the current step (press Ctrl+C again to quit now)...\n');
+});
+
 process.exitCode = await run(process.argv.slice(2), {
   env: process.env,
   cwd: process.cwd(),
@@ -24,6 +33,7 @@ process.exitCode = await run(process.argv.slice(2), {
   stderr: process.stderr,
   stdoutIsTTY: process.stdout.isTTY,
   stdinIsTTY: process.stdin.isTTY,
+  signal: interrupt.signal,
   confirm: async (question) => {
     const rl = createInterface({ input: process.stdin, output: process.stderr });
     try {

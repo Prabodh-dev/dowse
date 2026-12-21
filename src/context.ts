@@ -1,3 +1,6 @@
+import type { EmbedderProvider } from './embed/types.js';
+import type { ModelManifest } from './model/manifest.js';
+
 export interface Output {
   write(text: string): unknown;
 }
@@ -14,4 +17,10 @@ export interface Context {
   stdinIsTTY: boolean;
   /** Asks a yes/no question on the terminal. Only called when stdinIsTTY is true. */
   confirm(question: string): Promise<boolean>;
+  /** Set when the user presses Ctrl+C; long jobs stop at the next safe point. */
+  signal?: AbortSignal;
+  /** Replaces the real model loader. Tests use it to run without a model. */
+  embedders?: EmbedderProvider;
+  /** Internal, for tests: where models are downloaded from and what they are. Not a user option. */
+  modelSource?: { baseUrl?: string; manifests?: Readonly<Record<string, ModelManifest>> };
 }
