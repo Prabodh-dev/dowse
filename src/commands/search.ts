@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { UsageError } from '../errors.js';
 import { resolveRoot } from '../indexer.js';
@@ -55,6 +56,8 @@ interface Shown {
 }
 
 const SNIPPET_CHARS = 200;
+const NO_MODEL_MESSAGE =
+  'no embedding model is installed, so semantic search is not available. Run: dowse model download';
 
 /** The start of a chunk, used as the snippet of a semantic hit (there are no matched words). */
 function chunkSnippet(text: string): string {
@@ -83,17 +86,21 @@ async function runSemantic(
   json: boolean,
 ): Promise<number> {
   const provider = providerFor(ctx);
+  const noModelInstalled = !provider.isInstalled('minilm') && !provider.isInstalled('bge-small');
+  // Without a database there is nothing to open. Do not create one just to say so.
+  if (!existsSync(dbPathFor(ctx))) {
+    if (noModelInstalled) throw new CliError(NO_MODEL_MESSAGE);
+    if (json) ctx.stdout.write('[]\n');
+    else
+      ctx.stdout.write(`No results. Nothing is indexed yet; run 'dowse index <folder>' first.\n`);
+    return 0;
+  }
   const store = await openStore(dbPathFor(ctx));
   try {
     const stats = store.stats();
     const model = stats.indexModel;
     if (!model) {
-      if (!provider.isInstalled('minilm') && !provider.isInstalled('bge-small')) {
-        throw new CliError(
-          'no embedding model is installed, so semantic search is not available. ' +
-            'Run: dowse model download',
-        );
-      }
+      if (noModelInstalled) throw new CliError(NO_MODEL_MESSAGE);
       if (stats.roots === 0) {
         if (json) ctx.stdout.write('[]\n');
         else

@@ -1,4 +1,4 @@
-import { rmSync, writeFileSync } from 'node:fs';
+import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SqliteStore } from '../src/store/sqlite.js';
@@ -318,6 +318,8 @@ describe('semantic search edge cases', () => {
     expect(res.code).toBe(1);
     expect(res.stderr).toContain('no embedding model is installed');
     expect(res.stderr).toContain('dowse model download');
+    // Saying so must not create a database.
+    expect(existsSync(path.join(home, 'dowse.db'))).toBe(false);
   });
 
   it('with a model but nothing indexed says nothing is indexed, exit 0', async () => {
