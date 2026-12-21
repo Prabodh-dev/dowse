@@ -1,0 +1,84 @@
+{
+  "machine": {
+    "platform": "linux",
+    "release": "6.18.44-fc-v3140",
+    "node": "v22.23.5",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "logicalCores": 4
+  },
+  "vectors": "synthetic random unit vectors; query embedded by the real minilm q8 model",
+  "results": [
+    {
+      "chunks": 1000,
+      "runs": 7,
+      "wallMsMedian": 293,
+      "wallMsAll": [
+        295,
+        290,
+        349,
+        319,
+        291,
+        293,
+        287
+      ],
+      "phaseMsMedian": {
+        "processStart": 18.8,
+        "importModules": 1.8,
+        "modelLoad": 185.7,
+        "queryEmbedding": 6.3,
+        "readVectors": 9.1,
+        "scan": 6.6,
+        "output": 0.4,
+        "total": 228.7
+      }
+    },
+    {
+      "chunks": 10000,
+      "runs": 7,
+      "wallMsMedian": 325,
+      "wallMsAll": [
+        350,
+        347,
+        322,
+        323,
+        333,
+        314,
+        325
+      ],
+      "phaseMsMedian": {
+        "processStart": 18.9,
+        "importModules": 1.8,
+        "modelLoad": 183.5,
+        "queryEmbedding": 6.3,
+        "readVectors": 45.4,
+        "scan": 11,
+        "output": 0.4,
+        "total": 272.7
+      }
+    },
+    {
+      "chunks": 50000,
+      "runs": 7,
+      "wallMsMedian": 500,
+      "wallMsAll": [
+        534,
+        508,
+        500,
+        485,
+        482,
+        479,
+        566
+      ],
+      "phaseMsMedian": {
+        "processStart": 20.5,
+        "importModules": 1.8,
+        "modelLoad": 188.2,
+        "queryEmbedding": 6.4,
+        "readVectors": 196.7,
+        "scan": 29.6,
+        "output": 0.5,
+        "total": 445.3
+      }
+    }
+  ]
+}

@@ -9,7 +9,7 @@
 // Left out: Django's docs/releases/ and docs/_theme/, Flask's changes.rst, license.rst and
 // contributing.rst. Release notes repeat each other and describe one version, which makes poor
 // retrieval targets, and a licence text is not documentation. The corpus itself is never committed;
-// the licence file of each project is copied next to its documents.
+// the licence file of each project is copied to <target>.licenses/ so it is not part of the corpus.
 // Needs network access.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -17,32 +17,7 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } fr
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
-export const SOURCES = [
-  {
-    name: 'django',
-    title: 'Django documentation',
-    version: '6.1.4',
-    url: 'https://files.pythonhosted.org/packages/24/ee/343918ea09635e6971a2ade48e3d5faf44a2fc26d5b2afc83aa818b66ecd/django-6.1.4.tar.gz',
-    sha256: '15426d60693e8d1cdeb73cbbb776a2222a6953cf9e16de32e303bd9581e3cbef',
-    license: 'BSD-3-Clause',
-    licenseFile: 'LICENSE',
-    folder: 'django-6.1.4',
-    extension: '.txt',
-    skip: ['releases/', '_theme/'],
-  },
-  {
-    name: 'flask',
-    title: 'Flask documentation',
-    version: '3.1.3',
-    url: 'https://files.pythonhosted.org/packages/26/00/35d85dcce6c57fdc871f3867d465d780f302a175ea360f62533f12b27e2b/flask-3.1.3.tar.gz',
-    sha256: '0ef0e52b8a9cd932855379197dd8f94047b359ca0a78695144304cb45f87c9eb',
-    license: 'BSD-3-Clause',
-    licenseFile: 'LICENSE.txt',
-    folder: 'flask-3.1.3',
-    extension: '.rst',
-    skip: ['changes.rst', 'license.rst', 'contributing.rst', '_static/'],
-  },
-];
+import { SOURCES } from './sources.mjs';
 
 const target = process.argv[2];
 if (!target) {
@@ -54,6 +29,8 @@ const work = mkdtempSync(join(tmpdir(), 'dowse-corpus-'));
 try {
   rmSync(target, { recursive: true, force: true });
   mkdirSync(target, { recursive: true });
+  rmSync(`${target}.licenses`, { recursive: true, force: true });
+  mkdirSync(`${target}.licenses`, { recursive: true });
   let total = 0;
   for (const source of SOURCES) {
     const response = await fetch(source.url);
@@ -78,7 +55,7 @@ try {
       cpSync(join(docs, rel), out);
       count++;
     }
-    cpSync(join(root, source.licenseFile), join(target, source.name, 'LICENSE'));
+    cpSync(join(root, source.licenseFile), join(`${target}.licenses`, `${source.name}-LICENSE`));
     console.log(`${source.title} ${source.version}: ${count} files (${source.license})`);
     total += count;
   }
