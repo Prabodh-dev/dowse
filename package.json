@@ -28,7 +28,9 @@
   "packageManager": "pnpm@10.34.10",
   "pnpm": {
     "ignoredBuiltDependencies": [
-      "better-sqlite3"
+      "better-sqlite3",
+      "onnxruntime-node",
+      "protobufjs"
     ]
   },
   "scripts": {
@@ -41,6 +43,7 @@
     "verify:pack": "node scripts/verify-pack.mjs"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "better-sqlite3": "13.2.0",
     "ignore": "^7.0.18"
   },
