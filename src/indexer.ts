@@ -20,6 +20,8 @@ export interface IndexSummary {
   chunks: number;
   skipped: Partial<Record<SkipReason, number>>;
   millis: number;
+  /** True when the chunk settings changed and every file was read again. */
+  rechunked: boolean;
 }
 
 export interface IndexOptions {
@@ -57,6 +59,10 @@ export async function indexRoot(
   const extractors = options.extractors ?? defaultExtractors;
   const chunker = options.chunker ?? new LineChunker();
   const rootRecord = store.upsertRoot(root);
+  // If the chunk settings changed since the files were last read, every file is read again so
+  // all chunks follow the current settings.
+  const known = store.getMeta('chunker');
+  const rechunk = known !== null && known !== chunker.id;
   const existing = new Map(store.listFiles(rootRecord.id).map((f) => [f.relPath, f]));
   /** Files that must stay in the index after this run. */
   const keep = new Set<string>();
@@ -69,6 +75,7 @@ export async function indexRoot(
     chunks: 0,
     skipped: {},
     millis: 0,
+    rechunked: rechunk,
   };
   const skip = (reason: SkipReason): void => {
     summary.skipped[reason] = (summary.skipped[reason] ?? 0) + 1;
@@ -91,7 +98,12 @@ export async function indexRoot(
     }
 
     const previous = existing.get(event.relPath);
-    if (previous && previous.size === event.size && previous.mtimeMs === event.mtimeMs) {
+    if (
+      !rechunk &&
+      previous &&
+      previous.size === event.size &&
+      previous.mtimeMs === event.mtimeMs
+    ) {
       keep.add(event.relPath);
       summary.unchanged++;
       continue;
@@ -113,7 +125,7 @@ export async function indexRoot(
 
     const hash = createHash('sha256').update(data).digest('hex');
     keep.add(event.relPath);
-    if (previous && previous.hash === hash) {
+    if (!rechunk && previous && previous.hash === hash) {
       store.touchFile(previous.id, event.size, event.mtimeMs);
       summary.unchanged++;
       continue;
@@ -138,6 +150,7 @@ export async function indexRoot(
     store.removeFile(file.id);
     summary.removed++;
   }
+  store.setMeta('chunker', chunker.id);
   store.markRootIndexed(rootRecord.id, (options.now ?? Date.now)());
   summary.millis = Date.now() - started;
   return summary;

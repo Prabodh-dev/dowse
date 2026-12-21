@@ -1,15 +1,23 @@
 import type { Chunk, Chunker } from './types.js';
 
-/** All the chunking numbers, in one place. */
+/**
+ * All the chunking numbers, in one place.
+ *
+ * The embedding models read at most 256 tokens. Chunks of 150 to 200 words (the first choice)
+ * were measured at 91 percent over that limit on real documentation, so most embeddings would
+ * have silently ignored the end of the chunk. These smaller numbers bring that share to about
+ * 0.3 to 1.2 percent on the folders measured (docs/decisions/0003-embeddings-and-evaluation.md).
+ * Changing any of them changes `chunker.id`, which makes the next `dowse index` re-read every file.
+ */
 export const CHUNK_SETTINGS = {
   /** A chunk is closed at a blank line once it has at least this many words. */
-  minWords: 150,
+  minWords: 30,
   /** A chunk never grows past this many words, except for one unsplittable line. */
-  maxWords: 200,
+  maxWords: 50,
   /** The next chunk starts with up to this many words of the previous one. */
-  overlapWords: 25,
+  overlapWords: 10,
   /** Safety net for text with very long words or no spaces (minified files, some scripts). */
-  maxChars: 2400,
+  maxChars: 600,
 } as const;
 
 interface Unit {
@@ -65,13 +73,17 @@ function toUnits(text: string, settings: typeof CHUNK_SETTINGS): Unit[] {
 }
 
 /**
- * Splits text into chunks of roughly 150 to 200 words along line boundaries. A chunk is closed
+ * Splits text into chunks of roughly 30 to 50 words along line boundaries. A chunk is closed
  * at a blank line (a paragraph break) once it is big enough, or just before a line that would
  * push it past the maximum. Each chunk repeats the last few words of the one before it, and
  * remembers which lines of the file it came from.
  */
 export class LineChunker implements Chunker {
-  constructor(private readonly settings: typeof CHUNK_SETTINGS = CHUNK_SETTINGS) {}
+  readonly id: string;
+
+  constructor(private readonly settings: typeof CHUNK_SETTINGS = CHUNK_SETTINGS) {
+    this.id = `lines:${settings.minWords}-${settings.maxWords}-${settings.overlapWords}-${settings.maxChars}`;
+  }
 
   chunk(text: string): Chunk[] {
     const { minWords, maxWords, overlapWords, maxChars } = this.settings;

@@ -117,6 +117,9 @@ export interface Store {
   search(ftsQuery: string, options: SearchOptions): SearchHit[];
   stats(): StoreStats;
 
+  getMeta(key: string): string | null;
+  setMeta(key: string, value: string): void;
+
   getIndexModel(): IndexModel | null;
   /**
    * Makes `model` the one the index uses. If it differs from the current one, every stored
