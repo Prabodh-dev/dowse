@@ -31,12 +31,7 @@
     "count": 126,
     "sha256": "45bc8b043c811f6b7a755efc04ed1cac5208962917094dd021068fa8084da216"
   },
-  "metrics": [
-    "recall@1",
-    "recall@5",
-    "recall@10",
-    "mrr@10"
-  ],
+  "metrics": ["recall@1", "recall@5", "recall@10", "mrr@10"],
   "embedTimes": {
     "minilm": {
       "chunks": 18681,
@@ -55,93 +50,57 @@
         "queries": 126,
         "recall@1": {
           "mean": 0.0979,
-          "ci95": [
-            0.0542,
-            0.1468
-          ]
+          "ci95": [0.0542, 0.1468]
         },
         "recall@5": {
           "mean": 0.1336,
-          "ci95": [
-            0.0807,
-            0.1931
-          ]
+          "ci95": [0.0807, 0.1931]
         },
         "recall@10": {
           "mean": 0.1336,
-          "ci95": [
-            0.0807,
-            0.1931
-          ]
+          "ci95": [0.0807, 0.1931]
         },
         "mrr@10": {
           "mean": 0.1442,
-          "ci95": [
-            0.0873,
-            0.2063
-          ]
+          "ci95": [0.0873, 0.2063]
         }
       },
       "lexical": {
         "queries": 66,
         "recall@1": {
           "mean": 0.1869,
-          "ci95": [
-            0.1086,
-            0.2753
-          ]
+          "ci95": [0.1086, 0.2753]
         },
         "recall@5": {
           "mean": 0.2551,
-          "ci95": [
-            0.1591,
-            0.3561
-          ]
+          "ci95": [0.1591, 0.3561]
         },
         "recall@10": {
           "mean": 0.2551,
-          "ci95": [
-            0.1591,
-            0.3561
-          ]
+          "ci95": [0.1591, 0.3561]
         },
         "mrr@10": {
           "mean": 0.2753,
-          "ci95": [
-            0.1768,
-            0.3864
-          ]
+          "ci95": [0.1768, 0.3864]
         }
       },
       "paraphrase": {
         "queries": 60,
         "recall@1": {
           "mean": 0,
-          "ci95": [
-            0,
-            0
-          ]
+          "ci95": [0, 0]
         },
         "recall@5": {
           "mean": 0,
-          "ci95": [
-            0,
-            0
-          ]
+          "ci95": [0, 0]
         },
         "recall@10": {
           "mean": 0,
-          "ci95": [
-            0,
-            0
-          ]
+          "ci95": [0, 0]
         },
         "mrr@10": {
           "mean": 0,
-          "ci95": [
-            0,
-            0
-          ]
+          "ci95": [0, 0]
         }
       }
     },
@@ -150,93 +109,57 @@
         "queries": 126,
         "recall@1": {
           "mean": 0.373,
-          "ci95": [
-            0.2963,
-            0.4497
-          ]
+          "ci95": [0.2963, 0.4497]
         },
         "recall@5": {
           "mean": 0.666,
-          "ci95": [
-            0.586,
-            0.7407
-          ]
+          "ci95": [0.586, 0.7407]
         },
         "recall@10": {
           "mean": 0.7434,
-          "ci95": [
-            0.6733,
-            0.8108
-          ]
+          "ci95": [0.6733, 0.8108]
         },
         "mrr@10": {
           "mean": 0.5634,
-          "ci95": [
-            0.49,
-            0.6363
-          ]
+          "ci95": [0.49, 0.6363]
         }
       },
       "lexical": {
         "queries": 66,
         "recall@1": {
           "mean": 0.5934,
-          "ci95": [
-            0.4848,
-            0.697
-          ]
+          "ci95": [0.4848, 0.697]
         },
         "recall@5": {
           "mean": 0.9722,
-          "ci95": [
-            0.9419,
-            0.9949
-          ]
+          "ci95": [0.9419, 0.9949]
         },
         "recall@10": {
           "mean": 0.9924,
-          "ci95": [
-            0.9773,
-            1
-          ]
+          "ci95": [0.9773, 1]
         },
         "mrr@10": {
           "mean": 0.8141,
-          "ci95": [
-            0.7427,
-            0.8818
-          ]
+          "ci95": [0.7427, 0.8818]
         }
       },
       "paraphrase": {
         "queries": 60,
         "recall@1": {
           "mean": 0.1306,
-          "ci95": [
-            0.0583,
-            0.2111
-          ]
+          "ci95": [0.0583, 0.2111]
         },
         "recall@5": {
           "mean": 0.3292,
-          "ci95": [
-            0.2278,
-            0.4347
-          ]
+          "ci95": [0.2278, 0.4347]
         },
         "recall@10": {
           "mean": 0.4694,
-          "ci95": [
-            0.3611,
-            0.5806
-          ]
+          "ci95": [0.3611, 0.5806]
         },
         "mrr@10": {
           "mean": 0.2877,
-          "ci95": [
-            0.1992,
-            0.3828
-          ]
+          "ci95": [0.1992, 0.3828]
         }
       }
     },
@@ -245,93 +168,57 @@
         "queries": 126,
         "recall@1": {
           "mean": 0.4431,
-          "ci95": [
-            0.3651,
-            0.5198
-          ]
+          "ci95": [0.3651, 0.5198]
         },
         "recall@5": {
           "mean": 0.7295,
-          "ci95": [
-            0.6581,
-            0.7983
-          ]
+          "ci95": [0.6581, 0.7983]
         },
         "recall@10": {
           "mean": 0.8406,
-          "ci95": [
-            0.7831,
-            0.8935
-          ]
+          "ci95": [0.7831, 0.8935]
         },
         "mrr@10": {
           "mean": 0.6729,
-          "ci95": [
-            0.6045,
-            0.7389
-          ]
+          "ci95": [0.6045, 0.7389]
         }
       },
       "lexical": {
         "queries": 66,
         "recall@1": {
           "mean": 0.6389,
-          "ci95": [
-            0.5354,
-            0.7399
-          ]
+          "ci95": [0.5354, 0.7399]
         },
         "recall@5": {
           "mean": 0.9545,
-          "ci95": [
-            0.9015,
-            0.9924
-          ]
+          "ci95": [0.9015, 0.9924]
         },
         "recall@10": {
           "mean": 0.9848,
-          "ci95": [
-            0.9545,
-            1
-          ]
+          "ci95": [0.9545, 1]
         },
         "mrr@10": {
           "mean": 0.8499,
-          "ci95": [
-            0.7833,
-            0.9121
-          ]
+          "ci95": [0.7833, 0.9121]
         }
       },
       "paraphrase": {
         "queries": 60,
         "recall@1": {
           "mean": 0.2278,
-          "ci95": [
-            0.1444,
-            0.3194
-          ]
+          "ci95": [0.1444, 0.3194]
         },
         "recall@5": {
           "mean": 0.4819,
-          "ci95": [
-            0.3722,
-            0.5917
-          ]
+          "ci95": [0.3722, 0.5917]
         },
         "recall@10": {
           "mean": 0.6819,
-          "ci95": [
-            0.5819,
-            0.7806
-          ]
+          "ci95": [0.5819, 0.7806]
         },
         "mrr@10": {
           "mean": 0.4781,
-          "ci95": [
-            0.3773,
-            0.5809
-          ]
+          "ci95": [0.3773, 0.5809]
         }
       }
     },
@@ -340,93 +227,57 @@
         "queries": 126,
         "recall@1": {
           "mean": 0.4253,
-          "ci95": [
-            0.3505,
-            0.5007
-          ]
+          "ci95": [0.3505, 0.5007]
         },
         "recall@5": {
           "mean": 0.7626,
-          "ci95": [
-            0.6938,
-            0.828
-          ]
+          "ci95": [0.6938, 0.828]
         },
         "recall@10": {
           "mean": 0.8082,
-          "ci95": [
-            0.7447,
-            0.869
-          ]
+          "ci95": [0.7447, 0.869]
         },
         "mrr@10": {
           "mean": 0.6738,
-          "ci95": [
-            0.6049,
-            0.7409
-          ]
+          "ci95": [0.6049, 0.7409]
         }
       },
       "lexical": {
         "queries": 66,
         "recall@1": {
           "mean": 0.6111,
-          "ci95": [
-            0.5051,
-            0.7121
-          ]
+          "ci95": [0.5051, 0.7121]
         },
         "recall@5": {
           "mean": 0.9773,
-          "ci95": [
-            0.9394,
-            1
-          ]
+          "ci95": [0.9394, 1]
         },
         "recall@10": {
           "mean": 0.9848,
-          "ci95": [
-            0.9545,
-            1
-          ]
+          "ci95": [0.9545, 1]
         },
         "mrr@10": {
           "mean": 0.8472,
-          "ci95": [
-            0.7816,
-            0.9078
-          ]
+          "ci95": [0.7816, 0.9078]
         }
       },
       "paraphrase": {
         "queries": 60,
         "recall@1": {
           "mean": 0.2208,
-          "ci95": [
-            0.1431,
-            0.3056
-          ]
+          "ci95": [0.1431, 0.3056]
         },
         "recall@5": {
           "mean": 0.5264,
-          "ci95": [
-            0.4167,
-            0.6333
-          ]
+          "ci95": [0.4167, 0.6333]
         },
         "recall@10": {
           "mean": 0.6139,
-          "ci95": [
-            0.5083,
-            0.7194
-          ]
+          "ci95": [0.5083, 0.7194]
         },
         "mrr@10": {
           "mean": 0.4829,
-          "ci95": [
-            0.3783,
-            0.5893
-          ]
+          "ci95": [0.3783, 0.5893]
         }
       }
     }
@@ -436,102 +287,66 @@
       "all": {
         "recall@1": {
           "diff": -0.0179,
-          "ci95": [
-            -0.0767,
-            0.0403
-          ],
+          "ci95": [-0.0767, 0.0403],
           "distinguishable": false
         },
         "recall@5": {
           "diff": 0.0331,
-          "ci95": [
-            -0.0265,
-            0.0913
-          ],
+          "ci95": [-0.0265, 0.0913],
           "distinguishable": false
         },
         "recall@10": {
           "diff": -0.0324,
-          "ci95": [
-            -0.086,
-            0.0185
-          ],
+          "ci95": [-0.086, 0.0185],
           "distinguishable": false
         },
         "mrr@10": {
           "diff": 0.0009,
-          "ci95": [
-            -0.0516,
-            0.0548
-          ],
+          "ci95": [-0.0516, 0.0548],
           "distinguishable": false
         }
       },
       "lexical": {
         "recall@1": {
           "diff": -0.0278,
-          "ci95": [
-            -0.1111,
-            0.0556
-          ],
+          "ci95": [-0.1111, 0.0556],
           "distinguishable": false
         },
         "recall@5": {
           "diff": 0.0227,
-          "ci95": [
-            -0.0076,
-            0.0682
-          ],
+          "ci95": [-0.0076, 0.0682],
           "distinguishable": false
         },
         "recall@10": {
           "diff": 0,
-          "ci95": [
-            0,
-            0
-          ],
+          "ci95": [0, 0],
           "distinguishable": false
         },
         "mrr@10": {
           "diff": -0.0027,
-          "ci95": [
-            -0.0539,
-            0.0483
-          ],
+          "ci95": [-0.0539, 0.0483],
           "distinguishable": false
         }
       },
       "paraphrase": {
         "recall@1": {
           "diff": -0.0069,
-          "ci95": [
-            -0.0903,
-            0.0722
-          ],
+          "ci95": [-0.0903, 0.0722],
           "distinguishable": false
         },
         "recall@5": {
           "diff": 0.0444,
-          "ci95": [
-            -0.0722,
-            0.1611
-          ],
+          "ci95": [-0.0722, 0.1611],
           "distinguishable": false
         },
         "recall@10": {
           "diff": -0.0681,
-          "ci95": [
-            -0.1778,
-            0.0389
-          ],
+          "ci95": [-0.1778, 0.0389],
           "distinguishable": false
         },
         "mrr@10": {
           "diff": 0.0048,
-          "ci95": [
-            -0.0951,
-            0.1033
-          ],
+          "ci95": [-0.0951, 0.1033],
           "distinguishable": false
         }
       }
@@ -540,102 +355,66 @@
       "all": {
         "recall@1": {
           "diff": 0.0701,
-          "ci95": [
-            -0.0185,
-            0.1601
-          ],
+          "ci95": [-0.0185, 0.1601],
           "distinguishable": false
         },
         "recall@5": {
           "diff": 0.0635,
-          "ci95": [
-            0.0013,
-            0.1257
-          ],
+          "ci95": [0.0013, 0.1257],
           "distinguishable": true
         },
         "recall@10": {
           "diff": 0.0972,
-          "ci95": [
-            0.0357,
-            0.1607
-          ],
+          "ci95": [0.0357, 0.1607],
           "distinguishable": true
         },
         "mrr@10": {
           "diff": 0.1094,
-          "ci95": [
-            0.0321,
-            0.1885
-          ],
+          "ci95": [0.0321, 0.1885],
           "distinguishable": true
         }
       },
       "lexical": {
         "recall@1": {
           "diff": 0.0455,
-          "ci95": [
-            -0.0985,
-            0.1894
-          ],
+          "ci95": [-0.0985, 0.1894],
           "distinguishable": false
         },
         "recall@5": {
           "diff": -0.0177,
-          "ci95": [
-            -0.0707,
-            0.0278
-          ],
+          "ci95": [-0.0707, 0.0278],
           "distinguishable": false
         },
         "recall@10": {
           "diff": -0.0076,
-          "ci95": [
-            -0.0455,
-            0.0227
-          ],
+          "ci95": [-0.0455, 0.0227],
           "distinguishable": false
         },
         "mrr@10": {
           "diff": 0.0358,
-          "ci95": [
-            -0.0541,
-            0.1262
-          ],
+          "ci95": [-0.0541, 0.1262],
           "distinguishable": false
         }
       },
       "paraphrase": {
         "recall@1": {
           "diff": 0.0972,
-          "ci95": [
-            -0.0083,
-            0.2056
-          ],
+          "ci95": [-0.0083, 0.2056],
           "distinguishable": false
         },
         "recall@5": {
           "diff": 0.1528,
-          "ci95": [
-            0.0389,
-            0.2694
-          ],
+          "ci95": [0.0389, 0.2694],
           "distinguishable": true
         },
         "recall@10": {
           "diff": 0.2125,
-          "ci95": [
-            0.0931,
-            0.3347
-          ],
+          "ci95": [0.0931, 0.3347],
           "distinguishable": true
         },
         "mrr@10": {
           "diff": 0.1905,
-          "ci95": [
-            0.0658,
-            0.3163
-          ],
+          "ci95": [0.0658, 0.3163],
           "distinguishable": true
         }
       }
@@ -644,102 +423,66 @@
       "all": {
         "recall@1": {
           "diff": 0.0522,
-          "ci95": [
-            -0.0377,
-            0.1422
-          ],
+          "ci95": [-0.0377, 0.1422],
           "distinguishable": false
         },
         "recall@5": {
           "diff": 0.0966,
-          "ci95": [
-            0.0357,
-            0.1574
-          ],
+          "ci95": [0.0357, 0.1574],
           "distinguishable": true
         },
         "recall@10": {
           "diff": 0.0648,
-          "ci95": [
-            0.0093,
-            0.1217
-          ],
+          "ci95": [0.0093, 0.1217],
           "distinguishable": true
         },
         "mrr@10": {
           "diff": 0.1103,
-          "ci95": [
-            0.0322,
-            0.1896
-          ],
+          "ci95": [0.0322, 0.1896],
           "distinguishable": true
         }
       },
       "lexical": {
         "recall@1": {
           "diff": 0.0177,
-          "ci95": [
-            -0.1263,
-            0.1641
-          ],
+          "ci95": [-0.1263, 0.1641],
           "distinguishable": false
         },
         "recall@5": {
           "diff": 0.0051,
-          "ci95": [
-            -0.0379,
-            0.0404
-          ],
+          "ci95": [-0.0379, 0.0404],
           "distinguishable": false
         },
         "recall@10": {
           "diff": -0.0076,
-          "ci95": [
-            -0.0455,
-            0.0227
-          ],
+          "ci95": [-0.0455, 0.0227],
           "distinguishable": false
         },
         "mrr@10": {
           "diff": 0.0331,
-          "ci95": [
-            -0.0578,
-            0.1255
-          ],
+          "ci95": [-0.0578, 0.1255],
           "distinguishable": false
         }
       },
       "paraphrase": {
         "recall@1": {
           "diff": 0.0903,
-          "ci95": [
-            -0.0125,
-            0.1931
-          ],
+          "ci95": [-0.0125, 0.1931],
           "distinguishable": false
         },
         "recall@5": {
           "diff": 0.1972,
-          "ci95": [
-            0.0806,
-            0.3139
-          ],
+          "ci95": [0.0806, 0.3139],
           "distinguishable": true
         },
         "recall@10": {
           "diff": 0.1444,
-          "ci95": [
-            0.0306,
-            0.25
-          ],
+          "ci95": [0.0306, 0.25],
           "distinguishable": true
         },
         "mrr@10": {
           "diff": 0.1953,
-          "ci95": [
-            0.0683,
-            0.3213
-          ],
+          "ci95": [0.0683, 0.3213],
           "distinguishable": true
         }
       }
@@ -748,102 +491,66 @@
       "all": {
         "recall@1": {
           "diff": 0.3452,
-          "ci95": [
-            0.2579,
-            0.4312
-          ],
+          "ci95": [0.2579, 0.4312],
           "distinguishable": true
         },
         "recall@5": {
           "diff": 0.5959,
-          "ci95": [
-            0.5185,
-            0.67
-          ],
+          "ci95": [0.5185, 0.67],
           "distinguishable": true
         },
         "recall@10": {
           "diff": 0.707,
-          "ci95": [
-            0.6356,
-            0.7758
-          ],
+          "ci95": [0.6356, 0.7758],
           "distinguishable": true
         },
         "mrr@10": {
           "diff": 0.5287,
-          "ci95": [
-            0.4469,
-            0.6088
-          ],
+          "ci95": [0.4469, 0.6088],
           "distinguishable": true
         }
       },
       "lexical": {
         "recall@1": {
           "diff": 0.452,
-          "ci95": [
-            0.3081,
-            0.5884
-          ],
+          "ci95": [0.3081, 0.5884],
           "distinguishable": true
         },
         "recall@5": {
           "diff": 0.6995,
-          "ci95": [
-            0.5934,
-            0.798
-          ],
+          "ci95": [0.5934, 0.798],
           "distinguishable": true
         },
         "recall@10": {
           "diff": 0.7298,
-          "ci95": [
-            0.6237,
-            0.8258
-          ],
+          "ci95": [0.6237, 0.8258],
           "distinguishable": true
         },
         "mrr@10": {
           "diff": 0.5746,
-          "ci95": [
-            0.4469,
-            0.6941
-          ],
+          "ci95": [0.4469, 0.6941],
           "distinguishable": true
         }
       },
       "paraphrase": {
         "recall@1": {
           "diff": 0.2278,
-          "ci95": [
-            0.1444,
-            0.3194
-          ],
+          "ci95": [0.1444, 0.3194],
           "distinguishable": true
         },
         "recall@5": {
           "diff": 0.4819,
-          "ci95": [
-            0.3722,
-            0.5917
-          ],
+          "ci95": [0.3722, 0.5917],
           "distinguishable": true
         },
         "recall@10": {
           "diff": 0.6819,
-          "ci95": [
-            0.5819,
-            0.7806
-          ],
+          "ci95": [0.5819, 0.7806],
           "distinguishable": true
         },
         "mrr@10": {
           "diff": 0.4781,
-          "ci95": [
-            0.3773,
-            0.5809
-          ],
+          "ci95": [0.3773, 0.5809],
           "distinguishable": true
         }
       }
@@ -881,9 +588,7 @@
       },
       {
         "id": "L04",
-        "ranked": [
-          "django/ref/django-admin.txt"
-        ],
+        "ranked": ["django/ref/django-admin.txt"],
         "recall@1": 0,
         "recall@5": 0,
         "recall@10": 0,
@@ -967,9 +672,7 @@
       },
       {
         "id": "L14",
-        "ranked": [
-          "django/howto/csrf.txt"
-        ],
+        "ranked": ["django/howto/csrf.txt"],
         "recall@1": 0.5,
         "recall@5": 0.5,
         "recall@10": 0.5,
@@ -985,10 +688,7 @@
       },
       {
         "id": "L16",
-        "ranked": [
-          "django/howto/custom-file-storage.txt",
-          "django/ref/models/fields.txt"
-        ],
+        "ranked": ["django/howto/custom-file-storage.txt", "django/ref/models/fields.txt"],
         "recall@1": 0.5,
         "recall@5": 0.5,
         "recall@10": 0.5,
@@ -1020,9 +720,7 @@
       },
       {
         "id": "L20",
-        "ranked": [
-          "django/topics/auth/default.txt"
-        ],
+        "ranked": ["django/topics/auth/default.txt"],
         "recall@1": 1,
         "recall@5": 1,
         "recall@10": 1,
@@ -1030,9 +728,7 @@
       },
       {
         "id": "L21",
-        "ranked": [
-          "django/howto/mailers-migration.txt"
-        ],
+        "ranked": ["django/howto/mailers-migration.txt"],
         "recall@1": 0,
         "recall@5": 0,
         "recall@10": 0,
@@ -1048,9 +744,7 @@
       },
       {
         "id": "L23",
-        "ranked": [
-          "django/ref/databases.txt"
-        ],
+        "ranked": ["django/ref/databases.txt"],
         "recall@1": 0,
         "recall@5": 0,
         "recall@10": 0,
@@ -1106,9 +800,7 @@
       },
       {
         "id": "L30",
-        "ranked": [
-          "django/ref/django-admin.txt"
-        ],
+        "ranked": ["django/ref/django-admin.txt"],
         "recall@1": 0.3333333333333333,
         "recall@5": 0.3333333333333333,
         "recall@10": 0.3333333333333333,
@@ -1124,9 +816,7 @@
       },
       {
         "id": "L32",
-        "ranked": [
-          "django/topics/forms/formsets.txt"
-        ],
+        "ranked": ["django/topics/forms/formsets.txt"],
         "recall@1": 0.5,
         "recall@5": 0.5,
         "recall@10": 0.5,
@@ -1134,9 +824,7 @@
       },
       {
         "id": "L33",
-        "ranked": [
-          "django/ref/forms/renderers.txt"
-        ],
+        "ranked": ["django/ref/forms/renderers.txt"],
         "recall@1": 0,
         "recall@5": 0,
         "recall@10": 0,
@@ -1152,9 +840,7 @@
       },
       {
         "id": "L35",
-        "ranked": [
-          "django/topics/auth/default.txt"
-        ],
+        "ranked": ["django/topics/auth/default.txt"],
         "recall@1": 0,
         "recall@5": 0,
         "recall@10": 0,
@@ -1192,10 +878,7 @@
       },
       {
         "id": "L39",
-        "ranked": [
-          "django/topics/testing/tools.txt",
-          "django/topics/testing/advanced.txt"
-        ],
+        "ranked": ["django/topics/testing/tools.txt", "django/topics/testing/advanced.txt"],
         "recall@1": 0.5,
         "recall@5": 0.5,
         "recall@10": 0.5,
@@ -1211,9 +894,7 @@
       },
       {
         "id": "L41",
-        "ranked": [
-          "django/topics/i18n/timezones.txt"
-        ],
+        "ranked": ["django/topics/i18n/timezones.txt"],
         "recall@1": 1,
         "recall@5": 1,
         "recall@10": 1,
@@ -1221,9 +902,7 @@
       },
       {
         "id": "L42",
-        "ranked": [
-          "django/topics/pagination.txt"
-        ],
+        "ranked": ["django/topics/pagination.txt"],
         "recall@1": 0.5,
         "recall@5": 0.5,
         "recall@10": 0.5,
@@ -1231,9 +910,7 @@
       },
       {
         "id": "L43",
-        "ranked": [
-          "django/topics/serialization.txt"
-        ],
+        "ranked": ["django/topics/serialization.txt"],
         "recall@1": 1,
         "recall@5": 1,
         "recall@10": 1,
@@ -1278,10 +955,7 @@
       },
       {
         "id": "L47",
-        "ranked": [
-          "django/topics/class-based-views/index.txt",
-          "django/topics/async.txt"
-        ],
+        "ranked": ["django/topics/class-based-views/index.txt", "django/topics/async.txt"],
         "recall@1": 0,
         "recall@5": 1,
         "recall@10": 1,
@@ -1289,9 +963,7 @@
       },
       {
         "id": "L48",
-        "ranked": [
-          "django/ref/settings.txt"
-        ],
+        "ranked": ["django/ref/settings.txt"],
         "recall@1": 0,
         "recall@5": 0,
         "recall@10": 0,
@@ -1322,10 +994,7 @@
       },
       {
         "id": "L51",
-        "ranked": [
-          "django/ref/contrib/sitemaps.txt",
-          "django/ref/contrib/index.txt"
-        ],
+        "ranked": ["django/ref/contrib/sitemaps.txt", "django/ref/contrib/index.txt"],
         "recall@1": 1,
         "recall@5": 1,
         "recall@10": 1,
@@ -1333,10 +1002,7 @@
       },
       {
         "id": "L52",
-        "ranked": [
-          "django/ref/contrib/syndication.txt",
-          "django/ref/contrib/index.txt"
-        ],
+        "ranked": ["django/ref/contrib/syndication.txt", "django/ref/contrib/index.txt"],
         "recall@1": 1,
         "recall@5": 1,
         "recall@10": 1,
@@ -1364,9 +1030,7 @@
       },
       {
         "id": "L55",
-        "ranked": [
-          "django/index.txt"
-        ],
+        "ranked": ["django/index.txt"],
         "recall@1": 0,
         "recall@5": 0,
         "recall@10": 0,
@@ -1374,10 +1038,7 @@
       },
       {
         "id": "L56",
-        "ranked": [
-          "django/ref/contrib/admin/actions.txt",
-          "django/ref/contrib/admin/index.txt"
-        ],
+        "ranked": ["django/ref/contrib/admin/actions.txt", "django/ref/contrib/admin/index.txt"],
         "recall@1": 1,
         "recall@5": 1,
         "recall@10": 1,
@@ -1445,9 +1106,7 @@
       },
       {
         "id": "L63",
-        "ranked": [
-          "flask/quickstart.rst"
-        ],
+        "ranked": ["flask/quickstart.rst"],
         "recall@1": 0,
         "recall@5": 0,
         "recall@10": 0,

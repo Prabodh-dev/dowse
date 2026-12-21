@@ -9,7 +9,7 @@
 //    download needs the network.
 // DOWSE_HOME must point at an empty temporary folder.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -36,7 +36,9 @@ function dowse(args, { offline = false } = {}) {
     env.NODE_USE_ENV_PROXY = '1';
   }
   const res = spawnSync(process.execPath, [cli, ...args], { env, encoding: 'utf8' });
-  console.log(`$ dowse ${args.join(' ')}${offline ? '   (network blocked)' : ''}\n${res.stdout}${res.stderr}`);
+  console.log(
+    `$ dowse ${args.join(' ')}${offline ? '   (network blocked)' : ''}\n${res.stdout}${res.stderr}`,
+  );
   return res;
 }
 
@@ -46,15 +48,32 @@ function expect(res, code, pattern, label) {
 }
 
 try {
-  writeFileSync(path.join(notes, 'car.md'), '# Car\n\nThe brake pads squeal when I stop. I should book the vehicle in at the garage for new rotors.\n');
-  writeFileSync(path.join(notes, 'garden.md'), '# Garden\n\nThe tomatoes need watering every morning and the basil wants partial shade.\n');
-  writeFileSync(path.join(notes, 'budget.md'), '# Budget\n\nQuarterly spending review: compare invoices against the forecast.\n');
-  writeFileSync(path.join(notes, 'recipe.md'), '# Recipe\n\nSimmer the lentils with cumin and garlic, then stir in lemon juice.\n');
+  writeFileSync(
+    path.join(notes, 'car.md'),
+    '# Car\n\nThe brake pads squeal when I stop. I should book the vehicle in at the garage for new rotors.\n',
+  );
+  writeFileSync(
+    path.join(notes, 'garden.md'),
+    '# Garden\n\nThe tomatoes need watering every morning and the basil wants partial shade.\n',
+  );
+  writeFileSync(
+    path.join(notes, 'budget.md'),
+    '# Budget\n\nQuarterly spending review: compare invoices against the forecast.\n',
+  );
+  writeFileSync(
+    path.join(notes, 'recipe.md'),
+    '# Recipe\n\nSimmer the lentils with cumin and garlic, then stir in lemon juice.\n',
+  );
 
   // Proof that the block works, before relying on it.
   const probe = spawnSync(
     process.execPath,
-    ['--require', path.join(root, 'scripts', 'block-network.cjs'), '-e', "fetch('https://huggingface.co').then(() => process.exit(0), () => process.exit(7))"],
+    [
+      '--require',
+      path.join(root, 'scripts', 'block-network.cjs'),
+      '-e',
+      "fetch('https://huggingface.co').then(() => process.exit(0), () => process.exit(7))",
+    ],
     { encoding: 'utf8' },
   );
   if (probe.status !== 7) fail('the network block did not stop a fetch');
@@ -64,15 +83,39 @@ try {
 
   // Offline from here on.
   expect(dowse(['index', notes], { offline: true }), 0, /embedded 4 chunks/, 'index');
-  expect(dowse(['search', 'automobile', '--limit', '3'], { offline: true }), 0, /No results/, 'keyword search finds nothing');
-  const semantic = dowse(['search', '--mode', 'semantic', '--json', '--limit', '1', 'my automobile makes a noise when slowing down'], { offline: true });
+  expect(
+    dowse(['search', 'automobile', '--limit', '3'], { offline: true }),
+    0,
+    /No results/,
+    'keyword search finds nothing',
+  );
+  const semantic = dowse(
+    [
+      'search',
+      '--mode',
+      'semantic',
+      '--json',
+      '--limit',
+      '1',
+      'my automobile makes a noise when slowing down',
+    ],
+    { offline: true },
+  );
   expect(semantic, 0, null, 'semantic search');
   const hits = JSON.parse(semantic.stdout);
-  if (hits[0]?.path !== 'car.md') fail(`semantic search put ${hits[0]?.path} first, expected car.md`);
-  const food = dowse(['search', '--mode', 'semantic', '--json', '--limit', '1', 'something to cook with legumes'], { offline: true });
-  if (JSON.parse(food.stdout)[0]?.path !== 'recipe.md') fail('the legume query did not find recipe.md');
+  if (hits[0]?.path !== 'car.md')
+    fail(`semantic search put ${hits[0]?.path} first, expected car.md`);
+  const food = dowse(
+    ['search', '--mode', 'semantic', '--json', '--limit', '1', 'something to cook with legumes'],
+    { offline: true },
+  );
+  if (JSON.parse(food.stdout)[0]?.path !== 'recipe.md')
+    fail('the legume query did not find recipe.md');
 
-  writeFileSync(path.join(notes, 'budget.md'), '# Budget\n\nQuarterly spending review: compare invoices against the forecast.\nAlso check the travel claims.\n');
+  writeFileSync(
+    path.join(notes, 'budget.md'),
+    '# Budget\n\nQuarterly spending review: compare invoices against the forecast.\nAlso check the travel claims.\n',
+  );
   expect(dowse(['index', notes], { offline: true }), 0, /unchanged 3/, 're-index');
   expect(dowse(['status'], { offline: true }), 0, /Missing embeddings:\s+0/, 'status');
   console.log('model-e2e: all checks passed');

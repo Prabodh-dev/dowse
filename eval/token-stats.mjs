@@ -57,7 +57,9 @@ for (const folder of folders) {
     chunks: lengths.length,
     overLimit: over,
     overLimitPercent: Number(((100 * over) / Math.max(1, lengths.length)).toFixed(1)),
-    tokensMean: Number((lengths.reduce((a, b) => a + b, 0) / Math.max(1, lengths.length)).toFixed(1)),
+    tokensMean: Number(
+      (lengths.reduce((a, b) => a + b, 0) / Math.max(1, lengths.length)).toFixed(1),
+    ),
     tokensMedian: pct(50),
     tokensP90: pct(90),
     tokensP99: pct(99),

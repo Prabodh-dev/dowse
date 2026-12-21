@@ -2,7 +2,7 @@
 // the installed `dowse` binary end to end with DOWSE_HOME pointing at a temporary folder:
 // version, index, search, ignore rules, status, re-index after an edit and a delete, forget.
 // Exits non-zero with a clear message on the first mismatch.
-import { execSync } from 'node:child_process';
+import { execSync, spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -10,6 +10,7 @@ import {
   readFileSync,
   readdirSync,
   realpathSync,
+  statSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -27,6 +28,17 @@ function fail(message) {
 
 function check(condition, message) {
   if (!condition) fail(message);
+}
+
+/** Total size in bytes of a folder, following nothing but real files. */
+function folderBytes(dir) {
+  let total = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) total += folderBytes(full);
+    else if (entry.isFile()) total += statSync(full).size;
+  }
+  return total;
 }
 
 function sh(command, cwd, env) {
@@ -56,15 +68,43 @@ try {
   check(existsSync(sqliteDir), 'better-sqlite3 was not installed');
   check(!existsSync(join(sqliteDir, 'build')), 'better-sqlite3 was compiled during npm install');
 
+  const onnxDir = join(prefix, 'node_modules', 'onnxruntime-node');
+  check(existsSync(onnxDir), 'onnxruntime-node was not installed');
+  check(!existsSync(join(onnxDir, 'build')), 'onnxruntime-node was compiled during npm install');
+  const installedMiB = (folderBytes(join(prefix, 'node_modules')) / 1048576).toFixed(0);
+  console.log(`ok: plain npm install worked, no compiler ran; node_modules is ${installedMiB} MiB`);
+  // onnxruntime-node's install script downloads GPU libraries from NuGet on Linux x64. Nothing
+  // here depends on them. This only reports whether it happened, it does not fail the check.
+  const cuda = join(onnxDir, 'bin', 'napi-v6', 'linux', 'x64', 'libonnxruntime_providers_cuda.so');
+  if (existsSync(cuda)) {
+    const mib = (statSync(cuda).size / 1048576).toFixed(0);
+    console.log(
+      `NOTE: the onnxruntime-node install script downloaded GPU libraries from NuGet (${mib} MiB for one file). ` +
+        'dowse does not use them. Setting ONNXRUNTIME_NODE_INSTALL=skip before npm install avoids the download.',
+    );
+  } else {
+    console.log('ok: the npm install downloaded nothing beyond the registry packages');
+  }
+
   const binName = process.platform === 'win32' ? 'dowse.cmd' : 'dowse';
   const bin = join(prefix, 'node_modules', '.bin', binName);
   const home = join(work, 'home');
   const tree = join(work, 'tree');
-  const env = { ...process.env, DOWSE_HOME: home };
+  const traceFile = join(work, 'native-trace.jsonl');
+  const preload = join(root, 'scripts', 'trace-native.cjs').replaceAll('\\', '/');
+  const env = {
+    ...process.env,
+    DOWSE_HOME: home,
+    DOWSE_TRACE_FILE: traceFile,
+    NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --require=${preload}`.trim(),
+  };
   delete env.DOWSE_DEBUG;
 
   /** Runs the installed binary. Arguments here never contain double quotes or spaces. */
   const dowse = (...args) => sh(`"${bin}" ${args.join(' ')}`, work, env);
+  /** Like dowse(), but returns the exit code and output instead of throwing. */
+  const dowseStatus = (...args) =>
+    spawnSync(`"${bin}" ${args.join(' ')}`, { cwd: work, env, encoding: 'utf8', shell: true });
   const search = (word) => JSON.parse(dowse('search', word, '--json'));
 
   const version = dowse('--version').trim();
@@ -93,7 +133,28 @@ try {
     writeFileSync(abs, content);
   }
 
-  let out = dowse('status');
+  // Model commands on a machine with no model: no network, no model, a clear answer.
+  let out = dowse('model', 'status');
+  check(
+    /minilm .*not installed/.test(out),
+    `model status should say minilm is not installed:\n${out}`,
+  );
+  check(
+    out.includes('The index uses: no model yet'),
+    `model status should say no model is in use:\n${out}`,
+  );
+  const semantic = dowseStatus('search', '--mode', 'semantic', 'anything');
+  check(
+    semantic.status === 1,
+    `semantic search without a model should exit 1, got ${semantic.status}`,
+  );
+  check(
+    /no embedding model is installed.*dowse model download/.test(semantic.stderr),
+    `semantic search without a model should name the command to run:\n${semantic.stderr}`,
+  );
+  console.log('ok: model status and semantic search say clearly that no model is installed');
+
+  out = dowse('status');
   check(
     out.includes('nothing yet'),
     `status on an empty setup should say nothing is indexed:\n${out}`,
@@ -162,6 +223,23 @@ try {
   out = dowse('status');
   check(/Files:\s+0\b/.test(out), `status after forget should show 0 files:\n${out}`);
   console.log('ok: forget emptied the index');
+
+  // Keyword-only use must never load the ONNX runtime, only the SQLite binding.
+  const traced = readFileSync(traceFile, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .flatMap((line) => JSON.parse(line));
+  check(
+    traced.some((file) => /better[-_]sqlite3/.test(file)),
+    'the trace did not see better-sqlite3 load, so the trace itself may be broken',
+  );
+  check(
+    !traced.some((file) => /onnxruntime/i.test(file)),
+    `a keyword-only command loaded the ONNX runtime: ${traced.filter((f) => /onnxruntime/i.test(f)).join(', ')}`,
+  );
+  console.log(
+    `ok: keyword commands loaded ${traced.length} native addon(s), none of them the ONNX runtime`,
+  );
 
   console.log('verify-pack: all checks passed');
 } finally {

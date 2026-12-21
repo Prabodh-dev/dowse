@@ -3,10 +3,9 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import prettier from 'eslint-config-prettier';
 import tseslint from 'typescript-eslint';
 
-// dowse makes no network requests in this phase, and the source tree is checked for it.
-// The later phase that downloads an embedding model will add one explicit, documented
-// exception (a single file, with an eslint-disable comment that says why) instead of
-// loosening these rules.
+// The source tree is checked for network access. The one exception is src/model/download.ts,
+// which runs only for `dowse model download`; it carries an eslint-disable comment that says why.
+// The rules below stay in force for every other file, and the network modules stay banned there too.
 const NETWORK_MODULE = '^(node:)?(https?|http2|net|tls|dgram|dns)(/.*)?$';
 const NETWORK_MESSAGE = 'dowse must not make network requests (see eslint.config.js).';
 const NETWORK_GLOBALS = ['fetch', 'WebSocket', 'XMLHttpRequest', 'EventSource'];
@@ -25,10 +24,12 @@ export default defineConfig(
     },
   },
   {
-    files: ['**/*.{js,mjs}'],
+    files: ['**/*.{js,mjs,cjs}'],
     languageOptions: {
       globals: {
         console: 'readonly',
+        require: 'readonly',
+        globalThis: 'readonly',
         process: 'readonly',
         URL: 'readonly',
         performance: 'readonly',
