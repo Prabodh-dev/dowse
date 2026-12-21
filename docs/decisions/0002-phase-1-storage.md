@@ -1,5 +1,7 @@
 # 0002: Phase 1 storage and keyword search
 
+> Update, Phase 2: the chunk size below was changed to about 30 to 50 words, because chunks of 150 to 200 words were far over the embedding model's 256-token limit. See [0003](0003-embeddings-and-evaluation.md).
+
 ## Decision
 
 Index into one SQLite file through `better-sqlite3`, and rank with FTS5 `bm25()`. No vectors yet.
