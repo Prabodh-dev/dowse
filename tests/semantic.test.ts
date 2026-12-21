@@ -1,6 +1,7 @@
 import { rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { SqliteStore } from '../src/store/sqlite.js';
 import { FakeEmbedder, fakeProvider } from '../src/embed/fake.js';
 import type { Embedder, EmbedderProvider } from '../src/embed/types.js';
 import { EMBED_BATCH } from '../src/embedding.js';
@@ -159,6 +160,25 @@ describe('indexing with embeddings', () => {
     });
     expect(missing.code).toBe(2);
     expect(missing.stderr).toContain('dowse model download --model bge-small');
+  });
+});
+
+describe('changed chunk settings', () => {
+  it('reads every file again, and re-embeds, when the chunker changes', async () => {
+    sample();
+    await run(['index', tree]);
+    const quiet = await run(['index', tree]);
+    expect(quiet.stdout).not.toContain('chunk settings changed');
+    // Pretend the files were chunked by an older version.
+    const store = new SqliteStore(path.join(home, 'dowse.db'));
+    store.setMeta('chunker', 'lines:150-200-25-2400');
+    store.close();
+    const again = await run(['index', tree]);
+    expect(again.stdout).toContain('the chunk settings changed, so every file was read again');
+    expect(again.stdout).toContain('updated 3');
+    expect(again.stdout).toContain('Embedding 3 chunks');
+    const next = await run(['index', tree]);
+    expect(next.stdout).toContain('unchanged 3');
   });
 });
 

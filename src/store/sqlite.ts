@@ -282,6 +282,20 @@ export class SqliteStore implements Store {
     };
   }
 
+  getMeta(key: string): string | null {
+    const row = this.db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as
+      { value: string } | undefined;
+    return row?.value ?? null;
+  }
+
+  setMeta(key: string, value: string): void {
+    this.db
+      .prepare(
+        'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+      )
+      .run(key, value);
+  }
+
   getIndexModel(): IndexModel | null {
     const row = this.db.prepare("SELECT value FROM meta WHERE key = 'index_model'").get() as
       { value: string } | undefined;

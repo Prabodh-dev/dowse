@@ -7,5 +7,7 @@ export interface Chunk {
 }
 
 export interface Chunker {
+  /** Names the chunker and its settings. When it changes, files must be chunked again. */
+  readonly id: string;
   chunk(text: string): Chunk[];
 }

@@ -71,10 +71,11 @@ describe('LineChunker', () => {
   });
 
   it('closes a chunk at a paragraph break once it is big enough', () => {
-    const para1 = Array.from({ length: 20 }, (_, i) => words(9, `a${i}_`)).join('\n'); // 180 words
+    // Four lines of nine words: 36 words, over the minimum of 30 and under the maximum of 50.
+    const para1 = Array.from({ length: 4 }, (_, i) => words(9, `a${i}_`)).join('\n');
     const para2 = words(30, 'b');
     const chunks = chunker.chunk(`${para1}\n\n${para2}`);
-    expect(chunks[0]?.endLine).toBe(20);
+    expect(chunks[0]?.endLine).toBe(4);
     expect(chunks[1]?.text).toContain('b0');
   });
 
