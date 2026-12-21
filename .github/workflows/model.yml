@@ -30,9 +30,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-    env:
-      DOWSE_HOME: ${{ runner.temp }}/dowse-home
     steps:
+      # The runner context is not available in job-level env, so the paths are set here.
+      - name: Set paths
+        shell: bash
+        run: echo "DOWSE_HOME=$RUNNER_TEMP/dowse-home" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

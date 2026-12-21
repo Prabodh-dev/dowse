@@ -21,11 +21,16 @@ jobs:
     name: Eval (ubuntu-latest)
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    env:
-      DOWSE_HOME: ${{ runner.temp }}/dowse-home
-      CORPUS: ${{ runner.temp }}/corpus
-      RESULTS: ${{ runner.temp }}/eval-results
     steps:
+      # The runner context is not available in job-level env, so the paths are set here.
+      - name: Set paths
+        shell: bash
+        run: |
+          {
+            echo "DOWSE_HOME=$RUNNER_TEMP/dowse-home"
+            echo "CORPUS=$RUNNER_TEMP/corpus"
+            echo "RESULTS=$RUNNER_TEMP/eval-results"
+          } >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
