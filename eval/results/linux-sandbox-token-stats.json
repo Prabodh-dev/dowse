@@ -1,0 +1,70 @@
+[
+  {
+    "folder": "corpus",
+    "settings": {
+      "minWords": 30,
+      "maxWords": 50,
+      "overlapWords": 10,
+      "maxChars": 600
+    },
+    "chunks": 18681,
+    "overLimit": 64,
+    "overLimitPercent": 0.3,
+    "tokensMean": 100.5,
+    "tokensMedian": 94,
+    "tokensP90": 150,
+    "tokensP99": 227,
+    "tokensMax": 377
+  },
+  {
+    "folder": "src",
+    "settings": {
+      "minWords": 30,
+      "maxWords": 50,
+      "overlapWords": 10,
+      "maxChars": 600
+    },
+    "chunks": 391,
+    "overLimit": 3,
+    "overLimitPercent": 0.8,
+    "tokensMean": 112.6,
+    "tokensMedian": 111,
+    "tokensP90": 155,
+    "tokensP99": 254,
+    "tokensMax": 293
+  },
+  {
+    "folder": "tests",
+    "settings": {
+      "minWords": 30,
+      "maxWords": 50,
+      "overlapWords": 10,
+      "maxChars": 600
+    },
+    "chunks": 260,
+    "overLimit": 3,
+    "overLimitPercent": 1.2,
+    "tokensMean": 167.4,
+    "tokensMedian": 166,
+    "tokensP90": 226,
+    "tokensP99": 262,
+    "tokensMax": 273
+  },
+  {
+    "folder": "docs",
+    "settings": {
+      "minWords": 30,
+      "maxWords": 50,
+      "overlapWords": 10,
+      "maxChars": 600
+    },
+    "chunks": 139,
+    "overLimit": 1,
+    "overLimitPercent": 0.7,
+    "tokensMean": 89.2,
+    "tokensMedian": 85,
+    "tokensP90": 124,
+    "tokensP99": 158,
+    "tokensMax": 287
+  }
+]
