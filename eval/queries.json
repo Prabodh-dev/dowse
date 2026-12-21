@@ -1,0 +1,928 @@
+[
+  {
+    "id": "L01",
+    "kind": "lexical",
+    "query": "configure gunicorn to serve a Django project",
+    "relevant": ["django/howto/deployment/wsgi/gunicorn.txt"],
+    "evidence": "gunicorn"
+  },
+  {
+    "id": "L02",
+    "kind": "lexical",
+    "query": "deploying Django with uWSGI",
+    "relevant": ["django/howto/deployment/wsgi/uwsgi.txt"],
+    "evidence": "uwsgi"
+  },
+  {
+    "id": "L03",
+    "kind": "lexical",
+    "query": "Apache and mod_wsgi configuration for Django",
+    "relevant": ["django/howto/deployment/wsgi/modwsgi.txt"],
+    "evidence": "mod_wsgi"
+  },
+  {
+    "id": "L04",
+    "kind": "lexical",
+    "query": "run Django under the Daphne ASGI server",
+    "relevant": ["django/howto/deployment/asgi/daphne.txt"],
+    "evidence": "daphne"
+  },
+  {
+    "id": "L05",
+    "kind": "lexical",
+    "query": "serve Django with Uvicorn and ASGI",
+    "relevant": ["django/howto/deployment/asgi/uvicorn.txt"],
+    "evidence": "uvicorn"
+  },
+  {
+    "id": "L06",
+    "kind": "lexical",
+    "query": "deployment checklist for DEBUG and SECRET_KEY settings",
+    "relevant": ["django/howto/deployment/checklist.txt"],
+    "evidence": "SECRET_KEY"
+  },
+  {
+    "id": "L07",
+    "kind": "lexical",
+    "query": "write a custom management command",
+    "relevant": ["django/howto/custom-management-commands.txt"],
+    "evidence": "BaseCommand"
+  },
+  {
+    "id": "L08",
+    "kind": "lexical",
+    "query": "custom template tags with simple_tag and inclusion_tag",
+    "relevant": ["django/howto/custom-template-tags.txt"],
+    "evidence": "inclusion_tag"
+  },
+  {
+    "id": "L09",
+    "kind": "lexical",
+    "query": "writing custom model fields",
+    "relevant": ["django/howto/custom-model-fields.txt"],
+    "evidence": "from_db_value"
+  },
+  {
+    "id": "L10",
+    "kind": "lexical",
+    "query": "register a custom lookup for a field",
+    "relevant": ["django/howto/custom-lookups.txt"],
+    "evidence": "register_lookup"
+  },
+  {
+    "id": "L11",
+    "kind": "lexical",
+    "query": "output CSV from a Django view",
+    "relevant": ["django/howto/outputting-csv.txt"],
+    "evidence": "csv.writer"
+  },
+  {
+    "id": "L12",
+    "kind": "lexical",
+    "query": "generate PDF files with ReportLab",
+    "relevant": ["django/howto/outputting-pdf.txt"],
+    "evidence": "reportlab"
+  },
+  {
+    "id": "L13",
+    "kind": "lexical",
+    "query": "use Django with a legacy database and inspectdb",
+    "relevant": ["django/howto/legacy-databases.txt", "django/ref/django-admin.txt"],
+    "evidence": "inspectdb"
+  },
+  {
+    "id": "L14",
+    "kind": "lexical",
+    "query": "CSRF token in AJAX requests",
+    "relevant": ["django/howto/csrf.txt", "django/ref/csrf.txt"],
+    "evidence": "X-CSRFToken"
+  },
+  {
+    "id": "L15",
+    "kind": "lexical",
+    "query": "collectstatic and serving static files in production",
+    "relevant": [
+      "django/howto/static-files/deployment.txt",
+      "django/howto/static-files/index.txt",
+      "django/ref/contrib/staticfiles.txt"
+    ],
+    "evidence": "collectstatic"
+  },
+  {
+    "id": "L16",
+    "kind": "lexical",
+    "query": "write a custom file storage class",
+    "relevant": ["django/howto/custom-file-storage.txt", "django/ref/files/storage.txt"],
+    "evidence": "Storage"
+  },
+  {
+    "id": "L17",
+    "kind": "lexical",
+    "query": "session engines: database, cached and file-based sessions",
+    "relevant": ["django/topics/http/sessions.txt"],
+    "evidence": "SESSION_ENGINE"
+  },
+  {
+    "id": "L18",
+    "kind": "lexical",
+    "query": "password hashing algorithms PBKDF2 and Argon2",
+    "relevant": ["django/topics/auth/passwords.txt"],
+    "evidence": "Argon2"
+  },
+  {
+    "id": "L19",
+    "kind": "lexical",
+    "query": "substituting a custom User model with AbstractUser",
+    "relevant": ["django/topics/auth/customizing.txt"],
+    "evidence": "AbstractUser"
+  },
+  {
+    "id": "L20",
+    "kind": "lexical",
+    "query": "login_required decorator and the permission_required decorator",
+    "relevant": ["django/topics/auth/default.txt"],
+    "evidence": "login_required"
+  },
+  {
+    "id": "L21",
+    "kind": "lexical",
+    "query": "send_mail and the SMTP email backend",
+    "relevant": ["django/topics/email.txt"],
+    "evidence": "send_mail"
+  },
+  {
+    "id": "L22",
+    "kind": "lexical",
+    "query": "cache framework with Memcached and the per-site cache",
+    "relevant": ["django/topics/cache.txt"],
+    "evidence": "Memcached"
+  },
+  {
+    "id": "L23",
+    "kind": "lexical",
+    "query": "database transactions with atomic",
+    "relevant": ["django/topics/db/transactions.txt"],
+    "evidence": "atomic"
+  },
+  {
+    "id": "L24",
+    "kind": "lexical",
+    "query": "multiple databases and database routers",
+    "relevant": ["django/topics/db/multi-db.txt"],
+    "evidence": "DATABASE_ROUTERS"
+  },
+  {
+    "id": "L25",
+    "kind": "lexical",
+    "query": "aggregation with annotate, Count and Avg",
+    "relevant": ["django/topics/db/aggregation.txt"],
+    "evidence": "annotate"
+  },
+  {
+    "id": "L26",
+    "kind": "lexical",
+    "query": "custom Manager and QuerySet methods on a model",
+    "relevant": ["django/topics/db/managers.txt"],
+    "evidence": "Manager"
+  },
+  {
+    "id": "L27",
+    "kind": "lexical",
+    "query": "executing raw SQL queries with a cursor",
+    "relevant": ["django/topics/db/sql.txt"],
+    "evidence": "cursor"
+  },
+  {
+    "id": "L28",
+    "kind": "lexical",
+    "query": "select_related and prefetch_related to reduce queries",
+    "relevant": ["django/topics/db/optimization.txt", "django/ref/models/querysets.txt"],
+    "evidence": "prefetch_related"
+  },
+  {
+    "id": "L29",
+    "kind": "lexical",
+    "query": "full text search with PostgreSQL SearchVector",
+    "relevant": ["django/topics/db/search.txt", "django/ref/contrib/postgres/search.txt"],
+    "evidence": "SearchVector"
+  },
+  {
+    "id": "L30",
+    "kind": "lexical",
+    "query": "loaddata and dumpdata fixtures",
+    "relevant": [
+      "django/topics/db/fixtures.txt",
+      "django/howto/initial-data.txt",
+      "django/ref/django-admin.txt"
+    ],
+    "evidence": "loaddata"
+  },
+  {
+    "id": "L31",
+    "kind": "lexical",
+    "query": "ModelForm validation and saving a form to a model instance",
+    "relevant": ["django/topics/forms/modelforms.txt"],
+    "evidence": "ModelForm"
+  },
+  {
+    "id": "L32",
+    "kind": "lexical",
+    "query": "formsets and management form",
+    "relevant": ["django/topics/forms/formsets.txt", "django/ref/forms/formsets.txt"],
+    "evidence": "management_form"
+  },
+  {
+    "id": "L33",
+    "kind": "lexical",
+    "query": "built-in widgets and custom widget rendering",
+    "relevant": ["django/ref/forms/widgets.txt"],
+    "evidence": "TextInput"
+  },
+  {
+    "id": "L34",
+    "kind": "lexical",
+    "query": "file upload handlers and temporary uploaded files",
+    "relevant": ["django/topics/http/file-uploads.txt", "django/ref/files/uploads.txt"],
+    "evidence": "FILE_UPLOAD_HANDLERS"
+  },
+  {
+    "id": "L35",
+    "kind": "lexical",
+    "query": "writing your own middleware class",
+    "relevant": ["django/topics/http/middleware.txt"],
+    "evidence": "get_response"
+  },
+  {
+    "id": "L36",
+    "kind": "lexical",
+    "query": "URL dispatcher with path converters",
+    "relevant": ["django/topics/http/urls.txt"],
+    "evidence": "path converters"
+  },
+  {
+    "id": "L37",
+    "kind": "lexical",
+    "query": "class-based view mixins",
+    "relevant": [
+      "django/topics/class-based-views/mixins.txt",
+      "django/topics/class-based-views/intro.txt"
+    ],
+    "evidence": "mixin"
+  },
+  {
+    "id": "L38",
+    "kind": "lexical",
+    "query": "signal receiver decorator and connecting signals",
+    "relevant": ["django/topics/signals.txt"],
+    "evidence": "@receiver"
+  },
+  {
+    "id": "L39",
+    "kind": "lexical",
+    "query": "the test client and TestCase",
+    "relevant": ["django/topics/testing/tools.txt", "django/topics/testing/overview.txt"],
+    "evidence": "Client"
+  },
+  {
+    "id": "L40",
+    "kind": "lexical",
+    "query": "internationalization with makemessages and translation strings",
+    "relevant": ["django/topics/i18n/translation.txt"],
+    "evidence": "makemessages"
+  },
+  {
+    "id": "L41",
+    "kind": "lexical",
+    "query": "time zones and aware datetime objects",
+    "relevant": ["django/topics/i18n/timezones.txt"],
+    "evidence": "USE_TZ"
+  },
+  {
+    "id": "L42",
+    "kind": "lexical",
+    "query": "Paginator and Page objects",
+    "relevant": ["django/topics/pagination.txt", "django/ref/paginator.txt"],
+    "evidence": "Paginator"
+  },
+  {
+    "id": "L43",
+    "kind": "lexical",
+    "query": "serializing Django objects to JSON",
+    "relevant": ["django/topics/serialization.txt"],
+    "evidence": "serializers.serialize"
+  },
+  {
+    "id": "L44",
+    "kind": "lexical",
+    "query": "logging configuration with loggers, handlers and formatters",
+    "relevant": ["django/topics/logging.txt", "django/ref/logging.txt"],
+    "evidence": "handlers"
+  },
+  {
+    "id": "L45",
+    "kind": "lexical",
+    "query": "squashing migrations",
+    "relevant": ["django/topics/migrations.txt"],
+    "evidence": "squashmigrations"
+  },
+  {
+    "id": "L46",
+    "kind": "lexical",
+    "query": "the system check framework",
+    "relevant": ["django/topics/checks.txt", "django/ref/checks.txt"],
+    "evidence": "register"
+  },
+  {
+    "id": "L47",
+    "kind": "lexical",
+    "query": "async views and asynchronous support",
+    "relevant": ["django/topics/async.txt"],
+    "evidence": "sync_to_async"
+  },
+  {
+    "id": "L48",
+    "kind": "lexical",
+    "query": "clickjacking protection and X-Frame-Options",
+    "relevant": ["django/ref/clickjacking.txt"],
+    "evidence": "X-Frame-Options"
+  },
+  {
+    "id": "L49",
+    "kind": "lexical",
+    "query": "Content Security Policy middleware",
+    "relevant": ["django/howto/csp.txt", "django/ref/csp.txt"],
+    "evidence": "Content-Security-Policy"
+  },
+  {
+    "id": "L50",
+    "kind": "lexical",
+    "query": "cryptographic signing with TimestampSigner",
+    "relevant": ["django/topics/signing.txt"],
+    "evidence": "TimestampSigner"
+  },
+  {
+    "id": "L51",
+    "kind": "lexical",
+    "query": "the sitemap framework",
+    "relevant": ["django/ref/contrib/sitemaps.txt"],
+    "evidence": "Sitemap"
+  },
+  {
+    "id": "L52",
+    "kind": "lexical",
+    "query": "syndication feeds for RSS and Atom",
+    "relevant": ["django/ref/contrib/syndication.txt"],
+    "evidence": "Atom"
+  },
+  {
+    "id": "L53",
+    "kind": "lexical",
+    "query": "the messages framework and message levels",
+    "relevant": ["django/ref/contrib/messages.txt"],
+    "evidence": "MESSAGE_LEVEL"
+  },
+  {
+    "id": "L54",
+    "kind": "lexical",
+    "query": "installing GeoDjango with PostGIS",
+    "relevant": [
+      "django/ref/contrib/gis/install/postgis.txt",
+      "django/ref/contrib/gis/install/index.txt"
+    ],
+    "evidence": "PostGIS"
+  },
+  {
+    "id": "L55",
+    "kind": "lexical",
+    "query": "the contenttypes framework and generic relations",
+    "relevant": ["django/ref/contrib/contenttypes.txt"],
+    "evidence": "GenericForeignKey"
+  },
+  {
+    "id": "L56",
+    "kind": "lexical",
+    "query": "admin actions on selected objects",
+    "relevant": ["django/ref/contrib/admin/actions.txt"],
+    "evidence": "actions"
+  },
+  {
+    "id": "L57",
+    "kind": "lexical",
+    "query": "composite primary keys on a model",
+    "relevant": ["django/topics/composite-primary-key.txt"],
+    "evidence": "CompositePrimaryKey"
+  },
+  {
+    "id": "L58",
+    "kind": "lexical",
+    "query": "conditional view processing with ETag and Last-Modified",
+    "relevant": ["django/topics/conditional-view-processing.txt"],
+    "evidence": "ETag"
+  },
+  {
+    "id": "L59",
+    "kind": "lexical",
+    "query": "the Flask application factory pattern",
+    "relevant": ["flask/patterns/appfactories.rst", "flask/tutorial/factory.rst"],
+    "evidence": "create_app"
+  },
+  {
+    "id": "L60",
+    "kind": "lexical",
+    "query": "Flask blueprints and registering a blueprint",
+    "relevant": ["flask/blueprints.rst"],
+    "evidence": "register_blueprint"
+  },
+  {
+    "id": "L61",
+    "kind": "lexical",
+    "query": "flashing messages to the user",
+    "relevant": ["flask/patterns/flashing.rst"],
+    "evidence": "flash"
+  },
+  {
+    "id": "L62",
+    "kind": "lexical",
+    "query": "Flask request context and the request object",
+    "relevant": ["flask/reqcontext.rst"],
+    "evidence": "request context"
+  },
+  {
+    "id": "L63",
+    "kind": "lexical",
+    "query": "using SQLAlchemy with Flask",
+    "relevant": ["flask/patterns/sqlalchemy.rst"],
+    "evidence": "SQLAlchemy"
+  },
+  {
+    "id": "L64",
+    "kind": "lexical",
+    "query": "streaming responses with a generator",
+    "relevant": ["flask/patterns/streaming.rst"],
+    "evidence": "generator"
+  },
+  {
+    "id": "L65",
+    "kind": "lexical",
+    "query": "deploying Flask with nginx",
+    "relevant": ["flask/deploying/nginx.rst"],
+    "evidence": "nginx"
+  },
+  {
+    "id": "L66",
+    "kind": "lexical",
+    "query": "Flask command line interface with click commands",
+    "relevant": ["flask/cli.rst"],
+    "evidence": "click"
+  },
+
+  {
+    "id": "P01",
+    "kind": "paraphrase",
+    "query": "make the website appear in another human language for visitors",
+    "relevant": ["django/topics/i18n/translation.txt", "django/topics/i18n/index.txt"],
+    "evidence": "language"
+  },
+  {
+    "id": "P02",
+    "kind": "paraphrase",
+    "query": "stop a malicious page from tricking a signed-in user into submitting a form",
+    "relevant": ["django/ref/csrf.txt", "django/howto/csrf.txt"],
+    "evidence": "Cross Site Request Forgery"
+  },
+  {
+    "id": "P03",
+    "kind": "paraphrase",
+    "query": "remember who a visitor is between page loads",
+    "relevant": ["django/topics/http/sessions.txt"],
+    "evidence": "session"
+  },
+  {
+    "id": "P04",
+    "kind": "paraphrase",
+    "query": "speed up pages by keeping expensive results around for a while",
+    "relevant": ["django/topics/cache.txt"],
+    "evidence": "cache"
+  },
+  {
+    "id": "P05",
+    "kind": "paraphrase",
+    "query": "run some code on every incoming request before the page handler sees it",
+    "relevant": ["django/topics/http/middleware.txt", "django/ref/middleware.txt"],
+    "evidence": "middleware"
+  },
+  {
+    "id": "P06",
+    "kind": "paraphrase",
+    "query": "avoid hitting the database again and again for related rows",
+    "relevant": ["django/topics/db/optimization.txt", "django/ref/models/querysets.txt"],
+    "evidence": "select_related"
+  },
+  {
+    "id": "P07",
+    "kind": "paraphrase",
+    "query": "deliver a message from the application to someone's inbox",
+    "relevant": ["django/topics/email.txt"],
+    "evidence": "email"
+  },
+  {
+    "id": "P08",
+    "kind": "paraphrase",
+    "query": "prevent my pages from being shown inside another site's frame",
+    "relevant": ["django/ref/clickjacking.txt"],
+    "evidence": "frame"
+  },
+  {
+    "id": "P09",
+    "kind": "paraphrase",
+    "query": "let users download table data they can open in a spreadsheet",
+    "relevant": ["django/howto/outputting-csv.txt"],
+    "evidence": "spreadsheet"
+  },
+  {
+    "id": "P10",
+    "kind": "paraphrase",
+    "query": "go back to an earlier state of the schema after a bad change",
+    "relevant": ["django/topics/migrations.txt"],
+    "evidence": "reverse"
+  },
+  {
+    "id": "P11",
+    "kind": "paraphrase",
+    "query": "get told when something happens in another part of the code base",
+    "relevant": ["django/topics/signals.txt", "django/ref/signals.txt"],
+    "evidence": "signal"
+  },
+  {
+    "id": "P12",
+    "kind": "paraphrase",
+    "query": "split a big web app into reusable groups of routes",
+    "relevant": ["flask/blueprints.rst"],
+    "evidence": "blueprint"
+  },
+  {
+    "id": "P13",
+    "kind": "paraphrase",
+    "query": "keep passwords and keys out of the source and load them for each environment",
+    "relevant": [
+      "flask/config.rst",
+      "django/topics/settings.txt",
+      "django/howto/deployment/checklist.txt"
+    ],
+    "evidence": "environment"
+  },
+  {
+    "id": "P14",
+    "kind": "paraphrase",
+    "query": "run several operations as one unit that either all succeed or all fail",
+    "relevant": ["django/topics/db/transactions.txt"],
+    "evidence": "transaction"
+  },
+  {
+    "id": "P15",
+    "kind": "paraphrase",
+    "query": "count and average values across many rows in one query",
+    "relevant": ["django/topics/db/aggregation.txt"],
+    "evidence": "Avg"
+  },
+  {
+    "id": "P16",
+    "kind": "paraphrase",
+    "query": "show long lists of results one page at a time",
+    "relevant": ["django/topics/pagination.txt", "django/ref/paginator.txt"],
+    "evidence": "page"
+  },
+  {
+    "id": "P17",
+    "kind": "paraphrase",
+    "query": "turn database objects into text that can be sent to another program",
+    "relevant": ["django/topics/serialization.txt"],
+    "evidence": "serializ"
+  },
+  {
+    "id": "P18",
+    "kind": "paraphrase",
+    "query": "what should I double check before putting the project on a public server",
+    "relevant": ["django/howto/deployment/checklist.txt"],
+    "evidence": "checklist"
+  },
+  {
+    "id": "P19",
+    "kind": "paraphrase",
+    "query": "pick which of several data stores a model reads from and writes to",
+    "relevant": ["django/topics/db/multi-db.txt"],
+    "evidence": "router"
+  },
+  {
+    "id": "P20",
+    "kind": "paraphrase",
+    "query": "prove that a piece of data was not changed by a user",
+    "relevant": ["django/topics/signing.txt"],
+    "evidence": "tamper"
+  },
+  {
+    "id": "P21",
+    "kind": "paraphrase",
+    "query": "let search engines discover every page of my site automatically",
+    "relevant": ["django/ref/contrib/sitemaps.txt"],
+    "evidence": "search engine"
+  },
+  {
+    "id": "P22",
+    "kind": "paraphrase",
+    "query": "let people subscribe to new posts in their news reader",
+    "relevant": ["django/ref/contrib/syndication.txt"],
+    "evidence": "feed"
+  },
+  {
+    "id": "P23",
+    "kind": "paraphrase",
+    "query": "show a one-time notice to the user after they perform an action",
+    "relevant": ["django/ref/contrib/messages.txt", "flask/patterns/flashing.rst"],
+    "evidence": "message"
+  },
+  {
+    "id": "P24",
+    "kind": "paraphrase",
+    "query": "point one model at rows of many different other models",
+    "relevant": ["django/ref/contrib/contenttypes.txt"],
+    "evidence": "generic"
+  },
+  {
+    "id": "P25",
+    "kind": "paraphrase",
+    "query": "apply the same operation to several chosen records at once from the management site",
+    "relevant": ["django/ref/contrib/admin/actions.txt"],
+    "evidence": "action"
+  },
+  {
+    "id": "P26",
+    "kind": "paraphrase",
+    "query": "use two columns together to identify a row instead of one",
+    "relevant": ["django/topics/composite-primary-key.txt"],
+    "evidence": "composite"
+  },
+  {
+    "id": "P27",
+    "kind": "paraphrase",
+    "query": "avoid sending a page again when the browser already has the latest version",
+    "relevant": ["django/topics/conditional-view-processing.txt"],
+    "evidence": "modified"
+  },
+  {
+    "id": "P28",
+    "kind": "paraphrase",
+    "query": "create the app object inside a function so tests can build fresh copies",
+    "relevant": ["flask/patterns/appfactories.rst", "flask/tutorial/factory.rst"],
+    "evidence": "factory"
+  },
+  {
+    "id": "P29",
+    "kind": "paraphrase",
+    "query": "what data is only available while a web request is being handled",
+    "relevant": ["flask/reqcontext.rst", "flask/appcontext.rst"],
+    "evidence": "context"
+  },
+  {
+    "id": "P30",
+    "kind": "paraphrase",
+    "query": "send a large response piece by piece instead of all at once",
+    "relevant": ["flask/patterns/streaming.rst"],
+    "evidence": "stream"
+  },
+  {
+    "id": "P31",
+    "kind": "paraphrase",
+    "query": "put a fast front-end web server in front of the python app",
+    "relevant": [
+      "flask/deploying/nginx.rst",
+      "flask/deploying/gunicorn.rst",
+      "flask/deploying/index.rst"
+    ],
+    "evidence": "proxy"
+  },
+  {
+    "id": "P32",
+    "kind": "paraphrase",
+    "query": "add my own terminal commands to the project",
+    "relevant": ["flask/cli.rst", "django/howto/custom-management-commands.txt"],
+    "evidence": "command"
+  },
+  {
+    "id": "P33",
+    "kind": "paraphrase",
+    "query": "programs that talk to the server over asynchronous interfaces instead of the older synchronous standard",
+    "relevant": [
+      "django/howto/deployment/asgi/index.txt",
+      "django/topics/async.txt",
+      "flask/async-await.rst",
+      "flask/deploying/asgi.rst"
+    ],
+    "evidence": "asynchronous"
+  },
+  {
+    "id": "P34",
+    "kind": "paraphrase",
+    "query": "let a visitor send me a picture from their computer",
+    "relevant": ["django/topics/http/file-uploads.txt", "flask/patterns/fileuploads.rst"],
+    "evidence": "upload"
+  },
+  {
+    "id": "P35",
+    "kind": "paraphrase",
+    "query": "check that user input is acceptable before storing it",
+    "relevant": [
+      "django/ref/forms/validation.txt",
+      "django/ref/validators.txt",
+      "flask/patterns/wtforms.rst"
+    ],
+    "evidence": "validat"
+  },
+  {
+    "id": "P36",
+    "kind": "paraphrase",
+    "query": "decide which people are allowed to see which pages",
+    "relevant": ["django/topics/auth/default.txt", "django/topics/auth/index.txt"],
+    "evidence": "permission"
+  },
+  {
+    "id": "P37",
+    "kind": "paraphrase",
+    "query": "write automated checks that call my pages like a browser would",
+    "relevant": ["django/topics/testing/tools.txt", "flask/testing.rst"],
+    "evidence": "client"
+  },
+  {
+    "id": "P38",
+    "kind": "paraphrase",
+    "query": "record what the application is doing so I can investigate failures later",
+    "relevant": [
+      "django/topics/logging.txt",
+      "flask/logging.rst",
+      "django/howto/error-reporting.txt"
+    ],
+    "evidence": "log"
+  },
+  {
+    "id": "P39",
+    "kind": "paraphrase",
+    "query": "make html pages from shared layouts that child pages fill in",
+    "relevant": ["flask/patterns/templateinheritance.rst", "django/ref/templates/language.txt"],
+    "evidence": "inherit"
+  },
+  {
+    "id": "P40",
+    "kind": "paraphrase",
+    "query": "hold a lot of text in an index that can answer questions about words",
+    "relevant": ["django/topics/db/search.txt", "django/ref/contrib/postgres/search.txt"],
+    "evidence": "search"
+  },
+  {
+    "id": "P41",
+    "kind": "paraphrase",
+    "query": "how the framework decides which function answers a given web address",
+    "relevant": ["django/topics/http/urls.txt", "flask/quickstart.rst"],
+    "evidence": "route"
+  },
+  {
+    "id": "P42",
+    "kind": "paraphrase",
+    "query": "reuse the same behaviour across several page handlers written as classes",
+    "relevant": [
+      "django/topics/class-based-views/mixins.txt",
+      "django/topics/class-based-views/intro.txt",
+      "flask/views.rst"
+    ],
+    "evidence": "class"
+  },
+  {
+    "id": "P43",
+    "kind": "paraphrase",
+    "query": "start from a ready-made dataset when the database is empty",
+    "relevant": ["django/howto/initial-data.txt", "django/topics/db/fixtures.txt"],
+    "evidence": "initial"
+  },
+  {
+    "id": "P44",
+    "kind": "paraphrase",
+    "query": "work with locations and maps in the data layer",
+    "relevant": [
+      "django/ref/contrib/gis/index.txt",
+      "django/ref/contrib/gis/tutorial.txt",
+      "django/ref/contrib/gis/model-api.txt"
+    ],
+    "evidence": "geographic"
+  },
+  {
+    "id": "P45",
+    "kind": "paraphrase",
+    "query": "adding a new kind of column that the framework does not ship with",
+    "relevant": ["django/howto/custom-model-fields.txt"],
+    "evidence": "custom"
+  },
+  {
+    "id": "P46",
+    "kind": "paraphrase",
+    "query": "showing times correctly to people living in different parts of the world",
+    "relevant": ["django/topics/i18n/timezones.txt"],
+    "evidence": "time zone"
+  },
+  {
+    "id": "P47",
+    "kind": "paraphrase",
+    "query": "run work later outside of the request that triggered it",
+    "relevant": ["django/topics/tasks.txt", "django/ref/tasks.txt", "flask/patterns/celery.rst"],
+    "evidence": "background"
+  },
+  {
+    "id": "P48",
+    "kind": "paraphrase",
+    "query": "how do I make the first project step by step if I am brand new",
+    "relevant": ["django/intro/tutorial01.txt", "flask/quickstart.rst", "flask/tutorial/index.rst"],
+    "evidence": "tutorial"
+  },
+  {
+    "id": "P49",
+    "kind": "paraphrase",
+    "query": "remove a feature module I no longer want",
+    "relevant": ["django/howto/delete-app.txt"],
+    "evidence": "delete"
+  },
+  {
+    "id": "P50",
+    "kind": "paraphrase",
+    "query": "how do the extensions made by other people plug into the framework",
+    "relevant": ["flask/extensions.rst", "flask/extensiondev.rst"],
+    "evidence": "extension"
+  },
+  {
+    "id": "P51",
+    "kind": "paraphrase",
+    "query": "enter an interactive session with my project already loaded",
+    "relevant": ["flask/shell.rst", "django/howto/custom-shell.txt"],
+    "evidence": "shell"
+  },
+  {
+    "id": "P52",
+    "kind": "paraphrase",
+    "query": "how the application behaves from the moment a request arrives until the response leaves",
+    "relevant": ["flask/lifecycle.rst"],
+    "evidence": "lifecycle"
+  },
+  {
+    "id": "P53",
+    "kind": "paraphrase",
+    "query": "find out why the page shows an error with the interactive stack trace",
+    "relevant": ["flask/debugging.rst"],
+    "evidence": "debugger"
+  },
+  {
+    "id": "P54",
+    "kind": "paraphrase",
+    "query": "write functions that run before and after each request regardless of the page",
+    "relevant": ["flask/patterns/deferredcallbacks.rst", "flask/lifecycle.rst", "flask/api.rst"],
+    "evidence": "after_request"
+  },
+  {
+    "id": "P55",
+    "kind": "paraphrase",
+    "query": "serve pages that are generated by JavaScript in the browser from one HTML file",
+    "relevant": ["flask/patterns/singlepageapplications.rst"],
+    "evidence": "single-page"
+  },
+  {
+    "id": "P56",
+    "kind": "paraphrase",
+    "query": "restrict a handler so that only logged in people can reach it by wrapping it in another function",
+    "relevant": ["flask/patterns/viewdecorators.rst", "django/topics/auth/default.txt"],
+    "evidence": "decorator"
+  },
+  {
+    "id": "P57",
+    "kind": "paraphrase",
+    "query": "making the same web address behave differently for GET and POST",
+    "relevant": ["flask/quickstart.rst", "flask/views.rst", "django/topics/http/decorators.txt"],
+    "evidence": "POST"
+  },
+  {
+    "id": "P58",
+    "kind": "paraphrase",
+    "query": "replace the bundled admin interface templates with my own",
+    "relevant": ["django/howto/overriding-templates.txt"],
+    "evidence": "override"
+  },
+  {
+    "id": "P59",
+    "kind": "paraphrase",
+    "query": "database column types and what options each accepts",
+    "relevant": ["django/ref/models/fields.txt"],
+    "evidence": "CharField"
+  },
+  {
+    "id": "P60",
+    "kind": "paraphrase",
+    "query": "combine conditions with and, or and not when filtering rows",
+    "relevant": ["django/ref/models/querysets.txt", "django/topics/db/queries.txt"],
+    "evidence": "Q objects"
+  }
+]
