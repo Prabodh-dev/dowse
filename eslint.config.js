@@ -32,6 +32,7 @@ export default defineConfig(
         process: 'readonly',
         URL: 'readonly',
         performance: 'readonly',
+        fetch: 'readonly',
         setTimeout: 'readonly',
         setImmediate: 'readonly',
         Buffer: 'readonly',
