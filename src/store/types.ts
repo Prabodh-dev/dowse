@@ -54,13 +54,44 @@ export interface SearchHit {
   snippet: string;
 }
 
+/** The model whose vectors the index holds. */
+export interface IndexModel {
+  modelId: string;
+  dtype: string;
+  dim: number;
+}
+
+export interface ChunkText {
+  id: number;
+  text: string;
+}
+
+export interface VectorRow {
+  chunkId: number;
+  vector: Float32Array;
+}
+
 export interface StoreStats {
   schemaVersion: number;
+  /** Chunks that have a vector, and chunks that still need one. */
+  embedded: number;
+  missing: number;
+  indexModel: IndexModel | null;
   roots: number;
   files: number;
   chunks: number;
   lastIndexedAt: number | null;
   dbBytes: number;
+}
+
+export interface ChunkHit {
+  chunkId: number;
+  rootPath: string;
+  relPath: string;
+  absPath: string;
+  startLine: number;
+  endLine: number;
+  text: string;
 }
 
 export interface RemovedCounts {
@@ -85,5 +116,20 @@ export interface Store {
   /** `ftsQuery` must come from buildFtsQuery. */
   search(ftsQuery: string, options: SearchOptions): SearchHit[];
   stats(): StoreStats;
+
+  getIndexModel(): IndexModel | null;
+  /**
+   * Makes `model` the one the index uses. If it differs from the current one, every stored
+   * vector is deleted first (vectors of two models are never mixed). Returns how many were deleted.
+   */
+  useIndexModel(model: IndexModel): number;
+  /** The next chunks (in id order) that have no vector. */
+  chunksMissingVectors(limit: number): ChunkText[];
+  /** Stores vectors for the index model in one transaction. */
+  writeVectors(model: IndexModel, rows: readonly VectorRow[]): void;
+  /** All vectors of a model in one block, optionally only for files under a path prefix. */
+  loadVectors(model: IndexModel, pathPrefix?: string): import('../vector/types.js').VectorBlock;
+  /** Chunk details in the order of `chunkIds`. Chunks that no longer exist are left out. */
+  chunkHits(chunkIds: readonly number[]): ChunkHit[];
   close(): void;
 }
