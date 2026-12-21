@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import type { Context } from '../src/context.js';
+import type { EmbedderProvider } from '../src/embed/types.js';
 import { run } from '../src/main.js';
 
 const made: string[] = [];
@@ -38,6 +39,9 @@ export interface CliOptions {
   env?: Record<string, string>;
   stdinIsTTY?: boolean;
   answer?: boolean;
+  embedders?: EmbedderProvider;
+  signal?: AbortSignal;
+  modelSource?: Context['modelSource'];
 }
 
 /** Runs a dowse command in-process, with DOWSE_HOME pointed at a temp folder. */
@@ -54,6 +58,9 @@ export async function dowse(args: string[], options: CliOptions): Promise<CliRes
     stdoutIsTTY: false,
     stdinIsTTY: options.stdinIsTTY ?? false,
     confirm: () => Promise.resolve(options.answer ?? false),
+    ...(options.embedders ? { embedders: options.embedders } : {}),
+    ...(options.signal ? { signal: options.signal } : {}),
+    ...(options.modelSource ? { modelSource: options.modelSource } : {}),
   };
   const code = await run(args, ctx);
   return { code, stdout, stderr };
