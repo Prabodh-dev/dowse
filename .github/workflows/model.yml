@@ -12,6 +12,8 @@ on:
       - 'eval/**'
       - 'scripts/model-e2e.mjs'
       - 'scripts/block-network.cjs'
+      - 'scripts/runtime/lib/**'
+      - 'tests/runtime-lib.test.mjs'
       - '.github/workflows/model.yml'
 
 permissions:
@@ -46,3 +48,8 @@ jobs:
       # The model is small (about 23 MiB), so it is downloaded on every run instead of cached.
       - name: Download, index and search, then repeat with the network blocked
         run: node scripts/model-e2e.mjs
+      # The token ids of a few fixed strings, from the tokenizer file the run just downloaded.
+      - name: Tokenizer ids against the pinned tokenizer file
+        env:
+          DOWSE_REQUIRE_TOKENIZER: '1'
+        run: pnpm exec vitest run tests/runtime-lib.test.mjs
