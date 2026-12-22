@@ -2,7 +2,11 @@
 // (`dowse model download --yes`, and again with `--model bge-small`) and the corpus folder
 // from eval/fetch-corpus.mjs.
 //
-//   node eval/run.mjs <corpus-folder> <output.json>
+//   node eval/run.mjs <corpus-folder> <output.json> [options]
+//
+//   --chunk min,max,overlap,chars   chunk settings to try (default: the ones dowse uses)
+//   --label <name>                  name of this variant in the output
+//   --models minilm,bge-small       which embedding models to run
 //
 // Every system answers every query with a ranked list of FILES (a file is ranked by its best
 // chunk). Systems: BM25 as dowse's keyword search runs it (every word must match), BM25 with
@@ -11,11 +15,12 @@
 // first run and is not changed afterwards.
 import { createHash } from 'node:crypto';
 import { cpus, platform, release } from 'node:os';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { SOURCES } from './sources.mjs';
 import { bootstrapMean, mean, pairedDifference } from './stats.mjs';
+import { CHUNK_SETTINGS, LineChunker } from '../dist/chunk/lines.js';
 import { workerCount } from '../dist/embed/pool.js';
 import { defaultProvider } from '../dist/embed/provider.js';
 import { embedMissing, modelOf } from '../dist/embedding.js';
@@ -24,12 +29,26 @@ import { MODEL_KEYS } from '../dist/model/manifest.js';
 import { buildFtsQuery } from '../dist/search/query.js';
 import { semanticSearch } from '../dist/search/semantic.js';
 import { openStore } from '../dist/store/index.js';
+import { loadTokenCounter, parseChunkSettings } from './tokens.mjs';
 
-const [corpusArg, outputArg] = process.argv.slice(2);
+const positional = [];
+const flags = {};
+for (let i = 2; i < process.argv.length; i++) {
+  const arg = process.argv[i];
+  if (arg.startsWith('--')) flags[arg.slice(2)] = process.argv[++i];
+  else positional.push(arg);
+}
+const [corpusArg, outputArg] = positional;
 if (!corpusArg || !outputArg) {
-  console.error('usage: node eval/run.mjs <corpus-folder> <output.json>');
+  console.error(
+    'usage: node eval/run.mjs <corpus-folder> <output.json> [--chunk ...] [--label ...]',
+  );
   process.exit(2);
 }
+const chunkSettings = flags.chunk ? parseChunkSettings(flags.chunk) : CHUNK_SETTINGS;
+const chunker = new LineChunker(chunkSettings);
+const label = flags.label ?? chunker.id;
+const modelKeys = flags.models ? flags.models.split(',') : MODEL_KEYS;
 const home = process.env.DOWSE_HOME;
 if (!home) throw new Error('set DOWSE_HOME to the folder that holds the downloaded models');
 const corpus = path.resolve(corpusArg);
@@ -39,14 +58,53 @@ const KS = [1, 5, 10];
 const FILE_DEPTH = 10;
 
 const work = mkdtempSync(path.join(tmpdir(), 'dowse-eval-'));
-const store = await openStore(path.join(work, 'dowse.db'));
+const dbPath = path.join(work, 'dowse.db');
+let store = await openStore(dbPath);
 const provider = defaultProvider(home);
+
+/** Size of the index file in MiB. The store is closed and opened again so the WAL is folded in. */
+async function indexMiB() {
+  store.close();
+  const bytes = [dbPath, `${dbPath}-wal`].reduce(
+    (sum, file) => sum + (existsSync(file) ? statSync(file).size : 0),
+    0,
+  );
+  store = await openStore(dbPath);
+  return Number((bytes / 1048576).toFixed(1));
+}
 
 // ---- index the corpus (keyword part)
 const t0 = Date.now();
-const summary = await indexRoot(store, corpus, { maxFileSize: DEFAULT_MAX_FILE_SIZE });
-console.error(`indexed ${summary.added} files, ${summary.chunks} chunks in ${Date.now() - t0} ms`);
+const summary = await indexRoot(store, corpus, { maxFileSize: DEFAULT_MAX_FILE_SIZE, chunker });
+const keywordIndexMs = Date.now() - t0;
+console.error(
+  `${label}: indexed ${summary.added} files, ${summary.chunks} chunks in ${keywordIndexMs} ms`,
+);
 const files = store.stats().files;
+const keywordOnlyMiB = await indexMiB();
+
+// How long the chunks are in tokens (MiniLM's tokenizer, no truncation), and how many are over
+// the 256 the models read.
+const minilmFolder = path.join(home, 'models', 'minilm', 'q8');
+let tokens = null;
+if (existsSync(minilmFolder)) {
+  const countTokens = await loadTokenCounter(minilmFolder);
+  const counts = store
+    .chunksMissingVectors(Number.MAX_SAFE_INTEGER)
+    .map((c) => countTokens(c.text))
+    .sort((a, b) => a - b);
+  const at = (p) => counts[Math.min(counts.length - 1, Math.floor((p / 100) * counts.length))];
+  tokens = {
+    mean: Number(mean(counts).toFixed(1)),
+    median: at(50),
+    p99: at(99),
+    max: counts[counts.length - 1],
+    over256: counts.filter((n) => n > 256).length,
+    over256Percent: Number(
+      ((100 * counts.filter((n) => n > 256).length) / counts.length).toFixed(2),
+    ),
+  };
+}
 
 /** Unique files in order of first appearance. */
 function toFiles(hits, depth = FILE_DEPTH) {
@@ -71,7 +129,7 @@ const systems = {
 
 const embedTimes = {};
 const semanticRuns = {};
-for (const key of MODEL_KEYS) {
+for (const key of modelKeys) {
   if (!provider.isInstalled(key)) {
     console.error(`model ${key} is not installed, skipping`);
     continue;
@@ -88,6 +146,7 @@ for (const key of MODEL_KEYS) {
     chunksPerSecond: Number((missing / seconds).toFixed(1)),
   };
   await pool.close();
+  embedTimes[key].indexMiB = await indexMiB();
   console.error(`embedded ${missing} chunks with ${key} in ${seconds.toFixed(0)} s`);
 
   const embedder = await provider.open(key, { workers: 0 });
@@ -187,7 +246,37 @@ for (const kind of ['lexical', 'paraphrase']) {
   overlap[kind] = Number(mean(shares).toFixed(3));
 }
 
+// How many lines of the file a keyword hit covers (top 10 chunks of the "any word" search).
+const spans = [];
+const snippetLengths = [];
+for (const q of queries) {
+  const terms = words(q.query).map((w) => `"${w}"`);
+  for (const hit of store.search(terms.join(' OR '), { limit: 10 })) {
+    spans.push(hit.endLine - hit.startLine + 1);
+    snippetLengths.push(hit.snippet.length);
+  }
+}
+spans.sort((a, b) => a - b);
+const lineSpans = {
+  hits: spans.length,
+  mean: Number(mean(spans).toFixed(1)),
+  median: spans[Math.floor(spans.length / 2)],
+  p99: spans[Math.floor(spans.length * 0.99)],
+  max: spans[spans.length - 1],
+  meanSnippetChars: Number(mean(snippetLengths).toFixed(0)),
+};
+
 const output = {
+  variant: { label, chunkerId: chunker.id, settings: chunkSettings },
+  indexing: {
+    files,
+    chunks: store.stats().chunks,
+    keywordIndexMs,
+    keywordOnlyMiB,
+    chunksPerFile: Number((store.stats().chunks / files).toFixed(1)),
+  },
+  tokens,
+  lineSpans,
   generatedAt: new Date().toISOString(),
   env: {
     platform: platform(),
