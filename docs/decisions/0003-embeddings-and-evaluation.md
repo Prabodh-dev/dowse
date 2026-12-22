@@ -1,11 +1,13 @@
 # 0003: Embeddings, vector search and the model comparison
 
+> Update, Phase 2b: the chunk size chosen in this record (30 to 50 words) was measured again against larger settings and replaced by 45 to 72 words with at most 560 characters, and the choice of runtime (transformers.js and its install cost) was measured against two alternatives. Both are in [0004](0004-embedding-runtime-and-chunks.md). The evaluation, model comparison and timings below are for the 30 to 50 word setting and are still correct as measurements of it; they are also the `w30` row of 0004's tables, re-run in Phase 2b.
+
 Status: proposed. Numbers marked "sandbox" come from one Linux virtual machine (4 logical cores, Intel Xeon at 2.30 GHz, Node 22.23.5), not from GitHub-hosted runners. Nothing here was measured on Windows or macOS. The `Eval` and `Model` workflows exist to repeat the measurements and checks on CI machines; their results are not in this record yet.
 
 ## What was built
 
 - `Embedder` interface (`src/embed/types.ts`): `embed(texts, kind)` returns unit-length `Float32Array` vectors of one fixed dimension; it also reports `modelId`, `dtype` and `dimension`, and has `close()`. `kind` is `document` or `query`, because `bge-small` wants a prefix on queries only.
-- The real implementation uses `@huggingface/transformers` 4.3.x with `dtype: q8`, mean pooling for `minilm` and CLS pooling for `bge-small`, normalised output, and a 256-token cap. It is loaded with a dynamic `import()` and only when something is embedded, so keyword-only use never loads the ONNX runtime. `pnpm verify:pack` checks this on the installed package by recording every native addon a keyword-only run loads.
+- The real implementation uses `@huggingface/transformers` 4.3.x (kept after the measurement in 0004; its install cost on Linux x64 is described in the README) with `dtype: q8`, mean pooling for `minilm` and CLS pooling for `bge-small`, normalised output, and a 256-token cap. It is loaded with a dynamic `import()` and only when something is embedded, so keyword-only use never loads the ONNX runtime. `pnpm verify:pack` checks this on the installed package by recording every native addon a keyword-only run loads.
 - It always loads from `<data folder>/models/<model>/q8/`. `env.allowRemoteModels` is false and `local_files_only` is true, so a missing file is an error and never a download.
 - Indexing uses a pool of worker threads (`src/embed/pool.ts`, `worker.ts`), one single-threaded ONNX session per worker, as in the Phase 0 spike. The default is `min(4, cpus - 1)`, at least 1; `DOWSE_WORKERS` overrides it. A search query is embedded in the main thread. The pool is closed on success, on error and when Ctrl+C is pressed (the first Ctrl+C stops after the current group of chunks, the second quits at once).
 - `FakeEmbedder` (`src/embed/fake.ts`) hashes words into 16 buckets. All unit and integration tests use it, so `pnpm test` needs no model and no network.

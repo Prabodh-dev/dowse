@@ -13,7 +13,7 @@ What does not exist yet:
 - PDF, Word and other document formats. Only plain text, markdown and source files are read.
 - A published npm package. You run it from source for now.
 
-The measured spike that decided the first choices is in [docs/decisions](docs/decisions). The storage design is in [0002](docs/decisions/0002-phase-1-storage.md), and the embedding design, measurements and the model comparison are in [0003](docs/decisions/0003-embeddings-and-evaluation.md).
+The measured spike that decided the first choices is in [docs/decisions](docs/decisions). The storage design is in [0002](docs/decisions/0002-phase-1-storage.md), and the embedding design, measurements and the model comparison are in [0003](docs/decisions/0003-embeddings-and-evaluation.md). The choice of the embedding runtime and of the chunk size, with the rules they were chosen by, is in [0004](docs/decisions/0004-embedding-runtime-and-chunks.md).
 
 ## Run from source
 
@@ -85,7 +85,7 @@ It prints the host, the files, the size and the destination first and asks for c
 - Models live in `<data folder>/models/<model>/q8/`. To remove one, delete that folder.
 - `dowse index` embeds every chunk when a model is installed, with several worker threads (`DOWSE_WORKERS` sets the number; the default is the smaller of 4 and your cores minus one). `--no-embed` skips that step. Press Ctrl+C to stop: the chunks already embedded are kept and the next `dowse index` does exactly the rest.
 - An index uses one model. `dowse index --model bge-small` on an index built with `minilm` says so and embeds everything again for the new model; the old vectors are deleted, never mixed.
-- The first `dowse index` after this version re-reads every file, because chunks are now smaller (about 30 to 50 words) to fit the model's 256-token limit.
+- Passages are cut at about 45 to 72 words and at most 560 characters, which keeps about 1 percent or fewer of them over the model's 256-token limit (measured in [0004](docs/decisions/0004-embedding-runtime-and-chunks.md)). The first `dowse index` after a version that changes these numbers re-reads every file, cuts the passages again and says so, and embeds them again if a model is installed.
 
 **Cost of one search.** Every `dowse search --mode semantic` is a new process. It has to load the model and read all the vectors from SQLite before it can answer. On the test machine (4 cores, Linux, Node 22.23.5) a search took 0.29 s with 1,000 chunks, 0.33 s with 10,000 and 0.50 s with 50,000, measured with random stand-in vectors and the real model; about 0.19 s of that is loading the model, and at 50,000 chunks reading the vectors takes about 0.2 s. Keyword search does not load any of this. Windows and macOS were not measured. See [0003](docs/decisions/0003-embeddings-and-evaluation.md).
 
@@ -103,7 +103,7 @@ These are never indexed, whatever the ignore files say, and there is no option t
 
 ## Privacy
 
-Everything stays on your machine. The only network requests dowse ever makes happen when you run `dowse model download`, and they go to one host, `huggingface.co` (the file may be served from its download network after a redirect; each hop must be https). `dowse index` and `dowse search` never make a network request: the embedding model is loaded only from the local models folder, and remote loading is switched off in the library. A lint rule forbids network modules and `fetch` everywhere in `src/` except the one file that downloads the model. The `Model` workflow is built to run index and search with every network call blocked on Linux, Windows and macOS; so far that check has only been run on Linux.
+Everything stays on your machine. The only network requests dowse ever makes happen when you run `dowse model download`, and they go to one host, `huggingface.co` (the file may be served from its download network after a redirect; each hop must be https). `dowse index` and `dowse search` never make a network request: the embedding model is loaded only from the local models folder, and remote loading is switched off in the library. A lint rule forbids network modules and `fetch` everywhere in `src/` except the one file that downloads the model. (`npm install` of dowse itself downloads GPU libraries on Linux x64 through a dependency's install script; see the section on installing.) The `Model` workflow is built to run index and search with every network call blocked on Linux, Windows and macOS; so far that check has only been run on Linux.
 
 The index is one SQLite file in the data folder:
 
@@ -116,12 +116,15 @@ The index contains the text of the files you indexed and their vectors. To remov
 
 ## Installing from a tarball
 
-`better-sqlite3` is a native module. Its npm package ships prebuilt binaries and has no install script, so it downloads nothing extra and compiles nothing. The embedding runtime (`@huggingface/transformers` and its `onnxruntime-node`) is also prebuilt, but `onnxruntime-node` has an install script, and what it does depends on the system:
+`better-sqlite3` is a native module. Its npm package ships prebuilt binaries and has no install script, so it downloads nothing extra and compiles nothing. The embedding runtime is `@huggingface/transformers`, which brings `onnxruntime-node` (prebuilt, with an install script) and `sharp` (an image library dowse does not use). What the install does depends on the system:
 
-- On Linux x64 it downloads GPU libraries (CUDA provider files, about 260 MiB) from `api.nuget.org` during `npm install`. dowse does not use them. Set `ONNXRUNTIME_NODE_INSTALL=skip` before installing to avoid the download. This was run on Linux here; the install is about 760 MiB with the download and about 510 MiB without.
-- Reading its install script, nothing is downloaded on Windows or macOS. That was not run here; the `Package` jobs in CI print what they find.
+- On Linux x64 the install script of `onnxruntime-node` downloads GPU libraries (CUDA provider files, about 260 MiB) from `api.nuget.org` during `npm install`. dowse does not use them. Set `ONNXRUNTIME_NODE_INSTALL=skip` in the environment before installing to avoid the download (the package cannot set it for you: an install script of a dependency runs in your environment, not in dowse's). Measured on Linux in a throwaway folder: the install takes about 25 seconds and 730 to 760 MiB, or about 500 MiB with the variable set. Without the embedding runtime it was 28 MiB.
+- The `onnxruntime-node` package also carries its prebuilt files for every system (a few DLLs for Windows GPUs among them), so it is large everywhere, but those are part of the package, not downloaded.
+- Nothing is downloaded on Windows or macOS beyond the registry packages, according to the install script. That has not been run there yet; the `Package` jobs in CI check it.
 
-Without the embedding runtime the installed size was 28 MiB. `pnpm verify:pack` installs the tarball with plain `npm install` and checks that nothing was compiled and that keyword-only commands never load the ONNX runtime. Under pnpm, `ignoredBuiltDependencies` in `package.json` stops pnpm from running any of these scripts. Platforms without a prebuilt binary are not supported.
+Two cheaper runtimes were measured instead and rejected by a rule written before the measurement: `onnxruntime-node` called directly (the same install script and download) and `onnxruntime-web` (no download, 150 MiB, but its vectors differ from the current ones and it embeds about four times slower). The numbers are in [0004](docs/decisions/0004-embedding-runtime-and-chunks.md).
+
+`pnpm verify:pack` installs the tarball with plain `npm install` and checks that nothing was compiled, that only `onnxruntime-node` and `protobufjs` ran an install script, that npm contacted nothing but the registry (and, on Linux x64, `api.nuget.org`), that `ONNXRUNTIME_NODE_INSTALL=skip` really avoids the download, that `node_modules` stays under 1,000 MiB, and that keyword-only commands never load the ONNX runtime. Under pnpm, `ignoredBuiltDependencies` in `package.json` stops pnpm from running any of these scripts. Platforms without a prebuilt binary are not supported.
 
 ## Planned pipeline
 
