@@ -1,10 +1,12 @@
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { LineChunker } from '../src/chunk/lines.js';
+import { DEFAULT_MAX_FILE_SIZE, indexRoot } from '../src/indexer.js';
 import { SqliteStore } from '../src/store/sqlite.js';
 import { FakeEmbedder, fakeProvider } from '../src/embed/fake.js';
 import type { Embedder, EmbedderProvider } from '../src/embed/types.js';
-import { EMBED_BATCH } from '../src/embedding.js';
+import { EMBED_BATCH, embedMissing } from '../src/embedding.js';
 import { cleanupTempDirs, dowse, tempDir, writeTree } from './helpers.js';
 
 let home: string;
@@ -179,6 +181,105 @@ describe('changed chunk settings', () => {
     expect(again.stdout).toContain('Embedding 3 chunks');
     const next = await run(['index', tree]);
     expect(next.stdout).toContain('unchanged 3');
+  });
+});
+
+describe('an index made with the previous chunk settings', () => {
+  // The settings dowse used before this one: 30 to 50 words, at most 600 characters.
+  const previous = new LineChunker({
+    minWords: 30,
+    maxWords: 50,
+    overlapWords: 10,
+    maxChars: 600,
+  });
+
+  /** Ten files of about 400 words each, so old and new settings give different chunk counts. */
+  function writeLongFiles(): void {
+    const files: Record<string, string> = {};
+    for (let f = 0; f < 10; f++) {
+      files[`doc${f}.md`] = Array.from(
+        { length: 40 },
+        (_, line) => `file${f} line${line} alpha beta gamma delta epsilon zeta eta theta iota`,
+      ).join('\n');
+    }
+    writeTree(tree, files);
+  }
+
+  async function indexWithPrevious(): Promise<number> {
+    const store = new SqliteStore(path.join(home, 'dowse.db'));
+    await indexRoot(store, tree, { maxFileSize: DEFAULT_MAX_FILE_SIZE, chunker: previous });
+    const embedder = new FakeEmbedder('minilm');
+    store.useIndexModel({ modelId: 'minilm', dtype: embedder.dtype, dim: embedder.dimension });
+    await embedMissing(store, embedder);
+    const chunks = store.stats().chunks;
+    store.close();
+    return chunks;
+  }
+
+  it('is cut again and embedded again on the next index, with a clear message', async () => {
+    writeLongFiles();
+    const before = await indexWithPrevious();
+    const expected = new LineChunker().chunk(
+      Array.from(
+        { length: 40 },
+        (_, line) => `file0 line${line} alpha beta gamma delta epsilon zeta eta theta iota`,
+      ).join('\n'),
+    ).length;
+    expect(expected * 10).not.toBe(before);
+
+    const res = await run(['index', tree]);
+    expect(res.code).toBe(0);
+    expect(res.stdout).toContain('the chunk settings changed, so every file was read again');
+    expect(res.stdout).toContain('its passages are cut anew, so their embeddings are made again');
+    expect(res.stdout).toContain('updated 10');
+    expect(res.stdout).toContain(`Embedding ${expected * 10} chunks with minilm`);
+    const status = await run(['status']);
+    expect(status.stdout).toMatch(
+      new RegExp(`Embedded chunks:\\s+${expected * 10} of ${expected * 10}`),
+    );
+    expect(status.stdout).toMatch(/Missing embeddings:\s+0/);
+    expect((await run(['search', 'file3'])).stdout).toContain('doc3.md');
+    // The files were not read a third time.
+    expect((await run(['index', tree])).stdout).toContain('unchanged 10');
+  });
+
+  it('can be stopped in the middle of the re-embedding and then finishes exactly the rest', async () => {
+    writeLongFiles();
+    await indexWithPrevious();
+    const controller = new AbortController();
+    const inner = fakeProvider();
+    const stopping: EmbedderProvider = {
+      isInstalled: (key) => inner.isInstalled(key),
+      open: async (key, options) => {
+        const real = await inner.open(key, options);
+        return {
+          modelId: real.modelId,
+          dtype: real.dtype,
+          dimension: real.dimension,
+          embed: async (texts, kind) => {
+            const out = await real.embed(texts, kind);
+            controller.abort();
+            return out;
+          },
+          close: () => real.close(),
+        };
+      },
+    };
+    const first = await run(['index', tree], { embedders: stopping, signal: controller.signal });
+    expect(first.code).toBe(130);
+    expect(first.stdout).toContain('the chunk settings changed');
+    const partial = (await run(['status'])).stdout;
+    const total = Number(/Embedded chunks:\s+\d+ of (\d+)/.exec(partial)?.[1]);
+    expect(partial).toMatch(new RegExp(`Embedded chunks:\\s+${EMBED_BATCH} of ${total}`));
+
+    const second = await run(['index', tree]);
+    expect(second.code).toBe(0);
+    // The files are not read again, only the missing embeddings are made.
+    expect(second.stdout).not.toContain('chunk settings changed');
+    expect(second.stdout).toContain(`Embedding ${total - EMBED_BATCH} chunks`);
+    expect((await run(['status'])).stdout).toMatch(
+      new RegExp(`Embedded chunks:\\s+${total} of ${total}`),
+    );
   });
 });
 

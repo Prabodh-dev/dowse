@@ -35,7 +35,12 @@ const SKIP_LABELS: Record<string, string> = {
 
 export function describeSummary(s: IndexSummary): string[] {
   const lines = [
-    ...(s.rechunked ? ['  the chunk settings changed, so every file was read again'] : []),
+    ...(s.rechunked
+      ? [
+          '  the chunk settings changed, so every file was read again',
+          '  (its passages are cut anew, so their embeddings are made again)',
+        ]
+      : []),
     `  added ${s.added}, updated ${s.updated}, unchanged ${s.unchanged}, removed ${s.removed}`,
   ];
   const skipped = Object.entries(s.skipped);
