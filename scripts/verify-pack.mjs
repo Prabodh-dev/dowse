@@ -41,6 +41,59 @@ function folderBytes(dir) {
   return total;
 }
 
+/**
+ * Upper limit for node_modules after a plain npm install, in MiB. Measured on Linux x64: 759 MiB
+ * with the GPU libraries and 512 MiB without. The limit only catches accidental growth.
+ */
+const MAX_INSTALLED_MIB = 1000;
+
+/**
+ * Packages whose install scripts may run. onnxruntime-node downloads GPU libraries on Linux x64,
+ * protobufjs only prints a message.
+ */
+const ALLOWED_INSTALL_SCRIPTS = ['onnxruntime-node', 'protobufjs'];
+
+/** The environment npm runs in, with a preload that records the host of every request. */
+function tracedEnv(hostsFile, extra = {}) {
+  const preload = join(root, 'scripts', 'runtime', 'trace-hosts.cjs').replaceAll('\\', '/');
+  return {
+    ...process.env,
+    ...extra,
+    DOWSE_TRACE_HOSTS: hostsFile,
+    NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --require=${preload}`.trim(),
+  };
+}
+
+function requestedHosts(file) {
+  if (!existsSync(file)) return [];
+  return [...new Set(readFileSync(file, 'utf8').split('\n').filter(Boolean))];
+}
+
+/** Names of the installed packages that have a preinstall, install or postinstall script. */
+function installScriptPackages(modulesDir) {
+  const names = new Set();
+  const visit = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === 'bin' || entry.name === 'dist' || entry.name === 'lib') continue;
+        visit(full);
+      } else if (entry.name === 'package.json') {
+        try {
+          const pkg = JSON.parse(readFileSync(full, 'utf8'));
+          if (pkg.name && ['preinstall', 'install', 'postinstall'].some((n) => pkg.scripts?.[n])) {
+            names.add(pkg.name);
+          }
+        } catch {
+          /* not a package manifest */
+        }
+      }
+    }
+  };
+  visit(modulesDir);
+  return [...names].sort();
+}
+
 function sh(command, cwd, env) {
   return execSync(command, {
     cwd,
@@ -58,10 +111,13 @@ try {
   check(tarballs.length === 1, `expected one tarball, found ${tarballs.length}`);
   const tarball = join(packDir, tarballs[0]);
 
-  // Plain npm, no flags that skip install scripts. This is what `npm install -g dowse` does.
+  // Plain npm, no flags that skip install scripts. This is what `npm install -g dowse` does. Every
+  // HTTP(S) request npm and its install scripts make is recorded (scripts/runtime/trace-hosts.cjs).
+  const hostsFile = join(work, 'install-hosts.txt');
   const npmOut = sh(
     `npm install --prefix "${prefix}" --no-audit --no-fund --loglevel=http "${tarball}"`,
     work,
+    tracedEnv(hostsFile),
   );
   check(!/gyp/i.test(npmOut), 'npm ran node-gyp while installing the tarball');
   const sqliteDir = join(prefix, 'node_modules', 'better-sqlite3');
@@ -71,19 +127,79 @@ try {
   const onnxDir = join(prefix, 'node_modules', 'onnxruntime-node');
   check(existsSync(onnxDir), 'onnxruntime-node was not installed');
   check(!existsSync(join(onnxDir, 'build')), 'onnxruntime-node was compiled during npm install');
-  const installedMiB = (folderBytes(join(prefix, 'node_modules')) / 1048576).toFixed(0);
-  console.log(`ok: plain npm install worked, no compiler ran; node_modules is ${installedMiB} MiB`);
-  // onnxruntime-node's install script downloads GPU libraries from NuGet on Linux x64. Nothing
-  // here depends on them. This only reports whether it happened, it does not fail the check.
+  const modulesDir = join(prefix, 'node_modules');
+  const installedMiB = folderBytes(modulesDir) / 1048576;
+  console.log(
+    `ok: plain npm install worked, no compiler ran; node_modules is ${installedMiB.toFixed(0)} MiB`,
+  );
+  check(
+    installedMiB < MAX_INSTALLED_MIB,
+    `node_modules is ${installedMiB.toFixed(0)} MiB, the limit is ${MAX_INSTALLED_MIB} MiB`,
+  );
+
+  // Only these packages may run an install script. A new dependency that runs one fails here.
+  const scripts = installScriptPackages(modulesDir);
+  const unexpected = scripts.filter((name) => !ALLOWED_INSTALL_SCRIPTS.includes(name));
+  check(
+    unexpected.length === 0,
+    `unexpected install scripts: ${unexpected.join(', ')} (allowed: ${ALLOWED_INSTALL_SCRIPTS.join(', ')})`,
+  );
+  console.log(`ok: install scripts exist only in ${scripts.join(', ')}`);
+
+  // Nothing but the npm registry may be contacted, with one known exception: on Linux x64 the
+  // install script of onnxruntime-node downloads GPU libraries from NuGet (see the README).
+  const linuxX64 = process.platform === 'linux' && process.arch === 'x64';
+  const hosts = requestedHosts(hostsFile);
+  const allowed = new Set(['registry.npmjs.org', ...(linuxX64 ? ['api.nuget.org'] : [])]);
+  const stray = hosts.filter((host) => !allowed.has(host));
+  check(stray.length === 0, `npm install contacted unexpected hosts: ${stray.join(', ')}`);
   const cuda = join(onnxDir, 'bin', 'napi-v6', 'linux', 'x64', 'libonnxruntime_providers_cuda.so');
+  check(
+    existsSync(cuda) === hosts.includes('api.nuget.org'),
+    'the GPU libraries and the NuGet request do not match each other',
+  );
   if (existsSync(cuda)) {
     const mib = (statSync(cuda).size / 1048576).toFixed(0);
     console.log(
-      `NOTE: the onnxruntime-node install script downloaded GPU libraries from NuGet (${mib} MiB for one file). ` +
+      `NOTE: on Linux x64 the onnxruntime-node install script downloaded GPU libraries from NuGet (${mib} MiB for one file). ` +
         'dowse does not use them. Setting ONNXRUNTIME_NODE_INSTALL=skip before npm install avoids the download.',
     );
+    // The opt-out the README promises has to work.
+    const skipPrefix = join(work, 'prefix-skip');
+    const skipHosts = join(work, 'install-hosts-skip.txt');
+    sh(
+      `npm install --prefix "${skipPrefix}" --no-audit --no-fund "${tarball}"`,
+      work,
+      tracedEnv(skipHosts, { ONNXRUNTIME_NODE_INSTALL: 'skip' }),
+    );
+    check(
+      !requestedHosts(skipHosts).includes('api.nuget.org'),
+      'ONNXRUNTIME_NODE_INSTALL=skip still contacted NuGet',
+    );
+    check(
+      !existsSync(
+        join(
+          skipPrefix,
+          'node_modules',
+          'onnxruntime-node',
+          'bin',
+          'napi-v6',
+          'linux',
+          'x64',
+          'libonnxruntime_providers_cuda.so',
+        ),
+      ),
+      'ONNXRUNTIME_NODE_INSTALL=skip still installed the GPU libraries',
+    );
+    const skipMiB = folderBytes(join(skipPrefix, 'node_modules')) / 1048576;
+    console.log(
+      `ok: with ONNXRUNTIME_NODE_INSTALL=skip nothing is downloaded and node_modules is ${skipMiB.toFixed(0)} MiB`,
+    );
+    rmSync(skipPrefix, { recursive: true, force: true });
   } else {
-    console.log('ok: the npm install downloaded nothing beyond the registry packages');
+    console.log(
+      `ok: the npm install contacted only ${hosts.join(', ')}; no GPU libraries were downloaded`,
+    );
   }
 
   const binName = process.platform === 'win32' ? 'dowse.cmd' : 'dowse';
