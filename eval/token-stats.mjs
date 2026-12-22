@@ -5,33 +5,23 @@
 // <model-folder> is an installed model, for example $DOWSE_HOME/models/minilm/q8. Each folder is
 // read the way dowse reads it (same crawler, extractor and chunker, from dist/), every chunk is
 // tokenized without truncation, and the share above the limit is printed. Run `pnpm build` first.
-import { AutoTokenizer, env } from '@huggingface/transformers';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { LineChunker, CHUNK_SETTINGS } from '../dist/chunk/lines.js';
 import { walk } from '../dist/crawl/walk.js';
 import { defaultExtractors, extractText } from '../dist/extract/text.js';
+import { loadTokenCounter, parseChunkSettings } from './tokens.mjs';
 
 const [modelFolder, ...folders] = process.argv.slice(2);
 if (!modelFolder || folders.length === 0) {
   console.error('usage: node eval/token-stats.mjs <model-folder> <folder>...');
   process.exit(2);
 }
-env.allowRemoteModels = false;
-env.localModelPath = path.dirname(path.resolve(modelFolder)) + path.sep;
-const tokenizer = await AutoTokenizer.from_pretrained(path.basename(modelFolder), {
-  local_files_only: true,
-});
+const countTokens = await loadTokenCounter(modelFolder);
 const LIMIT = 256;
 // For trying other chunk sizes without editing the source: DOWSE_CHUNK="min,max,overlap,chars".
-const override = process.env.DOWSE_CHUNK?.split(',').map(Number);
-const settings = override
-  ? {
-      minWords: override[0],
-      maxWords: override[1],
-      overlapWords: override[2],
-      maxChars: override[3],
-    }
+const settings = process.env.DOWSE_CHUNK
+  ? parseChunkSettings(process.env.DOWSE_CHUNK)
   : CHUNK_SETTINGS;
 const chunker = new LineChunker(settings);
 
@@ -45,7 +35,7 @@ for (const folder of folders) {
     const extracted = extractText(defaultExtractors, { relPath: event.relPath, data });
     if (extracted.kind === 'skip') continue;
     for (const chunk of chunker.chunk(extracted.text)) {
-      lengths.push(tokenizer.encode(chunk.text, { add_special_tokens: true }).length);
+      lengths.push(countTokens(chunk.text));
     }
   }
   lengths.sort((a, b) => a - b);
