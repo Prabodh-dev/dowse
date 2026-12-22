@@ -1,0 +1,86 @@
+name: Runtime
+
+# Informational. Compares three ways of running the embedding models (transformers.js, onnxruntime-node
+# and onnxruntime-web) on each system: what a plain `npm install` costs and downloads, how fast
+# a fixed set of real chunks is embedded with one thread and with the worker pool, and how far the
+# vectors are from the baseline. The rule that decides between them is in
+# docs/decisions/0004-embedding-runtime-and-chunks.md. Not part of the required checks.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/embed/**'
+      - 'scripts/runtime/**'
+      - 'eval/fetch-corpus.mjs'
+      - 'eval/sources.mjs'
+      - '.github/workflows/runtime.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runtime-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runtime:
+    name: Runtime (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      # The runner context is not available in job-level env, so the paths are set here.
+      - name: Set paths
+        shell: bash
+        run: |
+          {
+            echo "DOWSE_HOME=$RUNNER_TEMP/dowse-home"
+            echo "CORPUS=$RUNNER_TEMP/corpus"
+            echo "WORK=$RUNNER_TEMP/runtime-work"
+            echo "OUT=$RUNNER_TEMP/runtime-results"
+          } >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # The oldest Node line dowse supports. The blocked-network check runs again on Node 24 below.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.16.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Download both models and fetch the corpus
+        run: |
+          node dist/cli.js model download --model minilm --yes
+          node dist/cli.js model download --model bge-small --yes
+          node eval/fetch-corpus.mjs "$CORPUS"
+          node scripts/runtime/make-chunks.mjs "$CORPUS" "$RUNNER_TEMP/chunks.jsonl" 1000
+        shell: bash
+      - name: Measure the three options
+        shell: bash
+        run: |
+          mkdir -p "$OUT"
+          for option in transformers onnxruntime-node onnxruntime-web; do
+            node scripts/runtime/run-option.mjs "$option" "$WORK" "$DOWSE_HOME" "$RUNNER_TEMP/chunks.jsonl" "$OUT"
+          done
+          node scripts/runtime/compare.mjs "$OUT" "$OUT/compare.json"
+      # The models are already on disk, so this step proves the options need no network at all.
+      - name: Embed with the network blocked, on Node 22.16
+        shell: bash
+        run: |
+          node scripts/runtime/offline-check.mjs "$WORK" "$DOWSE_HOME" "$RUNNER_TEMP/chunks.jsonl" "$OUT/offline-22.json"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Embed with the network blocked, on Node 24
+        shell: bash
+        run: |
+          node scripts/runtime/offline-check.mjs "$WORK" "$DOWSE_HOME" "$RUNNER_TEMP/chunks.jsonl" "$OUT/offline-24.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: runtime-${{ matrix.os }}
+          path: ${{ runner.temp }}/runtime-results
+          if-no-files-found: warn
