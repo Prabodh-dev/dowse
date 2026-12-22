@@ -1,24 +1,37 @@
 import type { Chunk, Chunker } from './types.js';
 
+export interface ChunkSettings {
+  minWords: number;
+  maxWords: number;
+  overlapWords: number;
+  maxChars: number;
+}
+
 /**
  * All the chunking numbers, in one place.
  *
- * The embedding models read at most 256 tokens. Chunks of 150 to 200 words (the first choice)
- * were measured at 91 percent over that limit on real documentation, so most embeddings would
- * have silently ignored the end of the chunk. These smaller numbers bring that share to about
- * 0.3 to 1.2 percent on the folders measured (docs/decisions/0003-embeddings-and-evaluation.md).
- * Changing any of them changes `chunker.id`, which makes the next `dowse index` re-read every file.
+ * The embedding models read at most 256 tokens, and the tokenizer is not available to the
+ * chunker (keyword-only use has no model), so the sizes are in words and characters. They were
+ * chosen by measurement (docs/decisions/0004-embedding-runtime-and-chunks.md): the largest chunks
+ * that keep the share of chunks over 256 tokens at or below 2 percent on documentation and 5
+ * percent on source code and tests, with the best retrieval among them. The first choice, 150 to
+ * 200 words, put 91 percent of the chunks over the limit; the second, 30 to 50 words, was cut
+ * for the same reason and turned out smaller than it had to be.
+ *
+ * The character limit is the one that matters for code and tables, where a word is many tokens.
+ * Changing any of the numbers changes `chunker.id`, which makes the next `dowse index` read every
+ * file again.
  */
-export const CHUNK_SETTINGS = {
+export const CHUNK_SETTINGS: ChunkSettings = {
   /** A chunk is closed at a blank line once it has at least this many words. */
-  minWords: 30,
+  minWords: 45,
   /** A chunk never grows past this many words, except for one unsplittable line. */
-  maxWords: 50,
+  maxWords: 72,
   /** The next chunk starts with up to this many words of the previous one. */
-  overlapWords: 10,
+  overlapWords: 12,
   /** Safety net for text with very long words or no spaces (minified files, some scripts). */
-  maxChars: 600,
-} as const;
+  maxChars: 560,
+};
 
 interface Unit {
   /** 1-based line number in the file. */
@@ -34,7 +47,7 @@ function countWords(text: string): number {
 }
 
 /** Splits one over-long line into pieces that respect the word and character limits. */
-function splitLongLine(text: string, settings: typeof CHUNK_SETTINGS): string[] {
+function splitLongLine(text: string, settings: ChunkSettings): string[] {
   const pieces: string[] = [];
   const words = text.trim().split(/\s+/);
   for (let i = 0; i < words.length; i += settings.maxWords) {
@@ -53,7 +66,7 @@ function splitLongLine(text: string, settings: typeof CHUNK_SETTINGS): string[] 
   return pieces;
 }
 
-function toUnits(text: string, settings: typeof CHUNK_SETTINGS): Unit[] {
+function toUnits(text: string, settings: ChunkSettings): Unit[] {
   const units: Unit[] = [];
   const lines = text.split('\n');
   lines.forEach((raw, index) => {
@@ -73,7 +86,7 @@ function toUnits(text: string, settings: typeof CHUNK_SETTINGS): Unit[] {
 }
 
 /**
- * Splits text into chunks of roughly 30 to 50 words along line boundaries. A chunk is closed
+ * Splits text into chunks of roughly 45 to 72 words along line boundaries. A chunk is closed
  * at a blank line (a paragraph break) once it is big enough, or just before a line that would
  * push it past the maximum. Each chunk repeats the last few words of the one before it, and
  * remembers which lines of the file it came from.
@@ -81,7 +94,7 @@ function toUnits(text: string, settings: typeof CHUNK_SETTINGS): Unit[] {
 export class LineChunker implements Chunker {
   readonly id: string;
 
-  constructor(private readonly settings: typeof CHUNK_SETTINGS = CHUNK_SETTINGS) {
+  constructor(private readonly settings: ChunkSettings = CHUNK_SETTINGS) {
     this.id = `lines:${settings.minWords}-${settings.maxWords}-${settings.overlapWords}-${settings.maxChars}`;
   }
 
