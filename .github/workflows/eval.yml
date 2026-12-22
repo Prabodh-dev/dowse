@@ -1,10 +1,17 @@
 name: Eval
 
 # Informational. Measures retrieval quality (BM25 against the two embedding models) on the corpus
-# and queries in eval/ for every chunk setting in eval/variants.json, and the cost of a one-shot
-# semantic search. Uploads the raw results.
+# and queries in eval/, and the cost of a one-shot semantic search. Uploads the raw results.
+# On a pull request only the selected chunk setting runs (w45c, the one in src/chunk/lines.ts).
+# A manual run (workflow_dispatch) runs every setting in eval/variants.json, or the labels given.
 on:
   workflow_dispatch:
+    inputs:
+      variants:
+        description: 'Chunk settings to run, as labels from eval/variants.json separated by commas. Empty runs all of them.'
+        required: false
+        default: ''
+        type: string
   pull_request:
     paths:
       - 'eval/**'
@@ -22,7 +29,8 @@ jobs:
   eval:
     name: Eval (ubuntu-latest)
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    # One setting takes about 15 minutes; all six take about 90.
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 45 || 180 }}
     steps:
       # The runner context is not available in job-level env, so the paths are set here.
       - name: Set paths
@@ -47,10 +55,12 @@ jobs:
           node dist/cli.js model download --model bge-small --yes
       - name: Fetch the corpus (pinned releases, hashes checked)
         run: node eval/fetch-corpus.mjs "$CORPUS"
-      - name: Retrieval evaluation for every chunk setting
+      - name: Retrieval evaluation
+        env:
+          VARIANTS: ${{ github.event_name == 'pull_request' && 'w45c' || inputs.variants }}
         run: |
           mkdir -p "$RESULTS"
-          node eval/run-variants.mjs "$CORPUS" "$RESULTS"
+          node eval/run-variants.mjs "$CORPUS" "$RESULTS" "$VARIANTS"
       - name: Cost of one semantic search in a fresh process
         run: node eval/cold-start.mjs "$DOWSE_HOME" 7 > "$RESULTS/cold-start.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
