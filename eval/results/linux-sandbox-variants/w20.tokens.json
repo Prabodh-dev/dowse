@@ -1,0 +1,53 @@
+[
+  {
+    "folder": "corpus",
+    "settings": {
+      "minWords": 20,
+      "maxWords": 32,
+      "overlapWords": 6,
+      "maxChars": 380
+    },
+    "chunks": 26852,
+    "overLimit": 1,
+    "overLimitPercent": 0,
+    "tokensMean": 66.9,
+    "tokensMedian": 62,
+    "tokensP90": 106,
+    "tokensP99": 149,
+    "tokensMax": 259
+  },
+  {
+    "folder": "src",
+    "settings": {
+      "minWords": 20,
+      "maxWords": 32,
+      "overlapWords": 6,
+      "maxChars": 380
+    },
+    "chunks": 608,
+    "overLimit": 0,
+    "overLimitPercent": 0,
+    "tokensMean": 73,
+    "tokensMedian": 72,
+    "tokensP90": 104,
+    "tokensP99": 167,
+    "tokensMax": 195
+  },
+  {
+    "folder": "tests",
+    "settings": {
+      "minWords": 20,
+      "maxWords": 32,
+      "overlapWords": 6,
+      "maxChars": 380
+    },
+    "chunks": 398,
+    "overLimit": 0,
+    "overLimitPercent": 0,
+    "tokensMean": 108.2,
+    "tokensMedian": 111,
+    "tokensP90": 147,
+    "tokensP99": 175,
+    "tokensMax": 180
+  }
+]
