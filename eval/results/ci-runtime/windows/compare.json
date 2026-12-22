@@ -1,0 +1,62 @@
+{
+  "onnxruntime-node": {
+    "minilm single": {
+      "chunks": 1000,
+      "cosineMean": 0.999882,
+      "cosineMin": 0.982993,
+      "cosineBelow0999": 31,
+      "tokenIdsIdentical": 995,
+      "tokenIdsChecked": 1000
+    },
+    "minilm pool": {
+      "chunks": 1000,
+      "cosineMean": 0.999882,
+      "cosineMin": 0.982993,
+      "cosineBelow0999": 31
+    },
+    "bge-small single": {
+      "chunks": 1000,
+      "cosineMean": 0.99989,
+      "cosineMin": 0.98631,
+      "cosineBelow0999": 32,
+      "tokenIdsIdentical": 995,
+      "tokenIdsChecked": 1000
+    },
+    "bge-small pool": {
+      "chunks": 1000,
+      "cosineMean": 0.99989,
+      "cosineMin": 0.98631,
+      "cosineBelow0999": 32
+    }
+  },
+  "onnxruntime-web": {
+    "minilm single": {
+      "chunks": 1000,
+      "cosineMean": 0.997543,
+      "cosineMin": 0.983872,
+      "cosineBelow0999": 949,
+      "tokenIdsIdentical": 995,
+      "tokenIdsChecked": 1000
+    },
+    "minilm pool": {
+      "chunks": 1000,
+      "cosineMean": 0.997543,
+      "cosineMin": 0.983872,
+      "cosineBelow0999": 949
+    },
+    "bge-small single": {
+      "chunks": 1000,
+      "cosineMean": 0.997767,
+      "cosineMin": 0.985453,
+      "cosineBelow0999": 1000,
+      "tokenIdsIdentical": 995,
+      "tokenIdsChecked": 1000
+    },
+    "bge-small pool": {
+      "chunks": 1000,
+      "cosineMean": 0.997767,
+      "cosineMin": 0.985453,
+      "cosineBelow0999": 1000
+    }
+  }
+}

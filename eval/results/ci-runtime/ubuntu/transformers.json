@@ -1,0 +1,165 @@
+{
+  "option": "transformers",
+  "machine": {
+    "platform": "linux",
+    "arch": "x64",
+    "release": "7.0.0-1024-azure",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logicalCores": 4
+  },
+  "node": "v22.16.0",
+  "install": {
+    "seconds": 11.2,
+    "nodeModulesMiB": 732.3,
+    "packages": 34,
+    "hostsRequested": {
+      "registry.npmjs.org": 116,
+      "api.nuget.org": 3
+    },
+    "installScripts": [
+      {
+        "package": "onnxruntime-node@1.30.0",
+        "script": "postinstall",
+        "command": "node ./script/install"
+      },
+      {
+        "package": "protobufjs@7.6.6",
+        "script": "postinstall",
+        "command": "node scripts/postinstall"
+      }
+    ],
+    "nativeAddons": [
+      "@img/sharp-linux-x64/lib/sharp-linux-x64-0.35.6.node",
+      "onnxruntime-node/bin/napi-v6/darwin/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/linux/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime_binding.node"
+    ],
+    "gpuFiles": [
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_cuda.so",
+        "mib": 259.5
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_shared.so",
+        "mib": 0
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_tensorrt.so",
+        "mib": 1
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/DirectML.dll",
+        "mib": 17.6
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/dxcompiler.dll",
+        "mib": 21.3
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/DirectML.dll",
+        "mib": 17.7
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/dxcompiler.dll",
+        "mib": 17.2
+      }
+    ],
+    "sharpPresent": true,
+    "largestFiles": [
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_cuda.so",
+        "mib": 259.5
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1",
+        "mib": 43.7
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.30.0.dylib",
+        "mib": 42.5
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.dylib",
+        "mib": 42.5
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime.dll",
+        "mib": 28.4
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime.dll",
+        "mib": 27.4
+      },
+      {
+        "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm",
+        "mib": 27
+      },
+      {
+        "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm",
+        "mib": 25.6
+      }
+    ]
+  },
+  "bench": [
+    {
+      "option": "transformers",
+      "model": "minilm",
+      "phase": "single",
+      "node": "v22.16.0",
+      "platform": "linux x64",
+      "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "logicalCores": 4,
+      "chunks": 1000,
+      "loadMs": 258,
+      "chunksPerSecond": 53,
+      "seconds": 18.9,
+      "peakRssMiB": 345
+    },
+    {
+      "option": "transformers",
+      "model": "minilm",
+      "phase": "pool",
+      "node": "v22.16.0",
+      "platform": "linux x64",
+      "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "logicalCores": 4,
+      "chunks": 1000,
+      "workers": 3,
+      "readyMs": 453,
+      "passesChunksPerSecond": [115.1, 116.6, 117.5],
+      "chunksPerSecond": 116.6,
+      "peakRssMiB": 840
+    },
+    {
+      "option": "transformers",
+      "model": "bge-small",
+      "phase": "single",
+      "node": "v22.16.0",
+      "platform": "linux x64",
+      "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "logicalCores": 4,
+      "chunks": 1000,
+      "loadMs": 313,
+      "chunksPerSecond": 28.6,
+      "seconds": 35,
+      "peakRssMiB": 338
+    },
+    {
+      "option": "transformers",
+      "model": "bge-small",
+      "phase": "pool",
+      "node": "v22.16.0",
+      "platform": "linux x64",
+      "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "logicalCores": 4,
+      "chunks": 1000,
+      "workers": 3,
+      "readyMs": 521,
+      "passesChunksPerSecond": [63.4, 63.9, 64],
+      "chunksPerSecond": 63.9,
+      "peakRssMiB": 848
+    }
+  ]
+}

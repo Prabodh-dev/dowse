@@ -1,0 +1,146 @@
+{
+  "option": "onnxruntime-node",
+  "machine": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "release": "25.6.0",
+    "cpu": "Apple M1 (Virtual)",
+    "logicalCores": 3
+  },
+  "node": "v22.16.0",
+  "install": {
+    "seconds": 7.5,
+    "nodeModulesMiB": 294.9,
+    "packages": 20,
+    "hostsRequested": {
+      "registry.npmjs.org": 21
+    },
+    "installScripts": [
+      {
+        "package": "onnxruntime-node@1.31.1",
+        "script": "postinstall",
+        "command": "node ./script/install"
+      }
+    ],
+    "nativeAddons": [
+      "onnxruntime-node/bin/napi-v6/darwin/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/linux/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime_binding.node"
+    ],
+    "gpuFiles": [
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/DirectML.dll",
+        "mib": 17.6
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/dxcompiler.dll",
+        "mib": 21.3
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/DirectML.dll",
+        "mib": 17.7
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/dxcompiler.dll",
+        "mib": 17.2
+      }
+    ],
+    "sharpPresent": false,
+    "largestFiles": [
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1",
+        "mib": 45.3
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.31.1.dylib",
+        "mib": 43.2
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.dylib",
+        "mib": 43.2
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime.dll",
+        "mib": 31.3
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime.dll",
+        "mib": 30.3
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/arm64/libonnxruntime.so.1",
+        "mib": 24.1
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/dxcompiler.dll",
+        "mib": 21.3
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/DirectML.dll",
+        "mib": 17.7
+      }
+    ]
+  },
+  "bench": [
+    {
+      "option": "onnxruntime-node",
+      "model": "minilm",
+      "phase": "single",
+      "node": "v22.16.0",
+      "platform": "darwin arm64",
+      "cpu": "Apple M1 (Virtual)",
+      "logicalCores": 3,
+      "chunks": 1000,
+      "loadMs": 327,
+      "chunksPerSecond": 23,
+      "seconds": 43.5,
+      "peakRssMiB": 298
+    },
+    {
+      "option": "onnxruntime-node",
+      "model": "minilm",
+      "phase": "pool",
+      "node": "v22.16.0",
+      "platform": "darwin arm64",
+      "cpu": "Apple M1 (Virtual)",
+      "logicalCores": 3,
+      "chunks": 1000,
+      "workers": 2,
+      "readyMs": 366,
+      "passesChunksPerSecond": [51.3, 55.1, 45.6],
+      "chunksPerSecond": 51.3,
+      "peakRssMiB": 526
+    },
+    {
+      "option": "onnxruntime-node",
+      "model": "bge-small",
+      "phase": "single",
+      "node": "v22.16.0",
+      "platform": "darwin arm64",
+      "cpu": "Apple M1 (Virtual)",
+      "logicalCores": 3,
+      "chunks": 1000,
+      "loadMs": 430,
+      "chunksPerSecond": 14.6,
+      "seconds": 68.7,
+      "peakRssMiB": 320
+    },
+    {
+      "option": "onnxruntime-node",
+      "model": "bge-small",
+      "phase": "pool",
+      "node": "v22.16.0",
+      "platform": "darwin arm64",
+      "cpu": "Apple M1 (Virtual)",
+      "logicalCores": 3,
+      "chunks": 1000,
+      "workers": 2,
+      "readyMs": 233,
+      "passesChunksPerSecond": [33, 34.8, 34.3],
+      "chunksPerSecond": 34.3,
+      "peakRssMiB": 517
+    }
+  ]
+}

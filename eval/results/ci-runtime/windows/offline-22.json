@@ -1,0 +1,17 @@
+{
+  "node": "v22.16.0",
+  "options": {
+    "transformers": {
+      "single": "ok",
+      "pool": "ok"
+    },
+    "onnxruntime-node": {
+      "single": "ok",
+      "pool": "ok"
+    },
+    "onnxruntime-web": {
+      "single": "ok",
+      "pool": "ok"
+    }
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "option": "transformers",
+  "machine": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "release": "25.6.0",
+    "cpu": "Apple M1 (Virtual)",
+    "logicalCores": 3
+  },
+  "node": "v22.16.0",
+  "install": {
+    "seconds": 7.8,
+    "nodeModulesMiB": 471.2,
+    "packages": 34,
+    "hostsRequested": {
+      "registry.npmjs.org": 116
+    },
+    "installScripts": [
+      {
+        "package": "onnxruntime-node@1.30.0",
+        "script": "postinstall",
+        "command": "node ./script/install"
+      },
+      {
+        "package": "protobufjs@7.6.6",
+        "script": "postinstall",
+        "command": "node scripts/postinstall"
+      }
+    ],
+    "nativeAddons": [
+      "@img/sharp-darwin-arm64/lib/sharp-darwin-arm64-0.35.6.node",
+      "onnxruntime-node/bin/napi-v6/darwin/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/linux/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime_binding.node"
+    ],
+    "gpuFiles": [
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/DirectML.dll",
+        "mib": 17.6
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/dxcompiler.dll",
+        "mib": 21.3
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/DirectML.dll",
+        "mib": 17.7
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/dxcompiler.dll",
+        "mib": 17.2
+      }
+    ],
+    "sharpPresent": true,
+    "largestFiles": [
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1",
+        "mib": 43.7
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.30.0.dylib",
+        "mib": 42.5
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.dylib",
+        "mib": 42.5
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime.dll",
+        "mib": 28.4
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime.dll",
+        "mib": 27.4
+      },
+      {
+        "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm",
+        "mib": 27
+      },
+      {
+        "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm",
+        "mib": 25.6
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/arm64/libonnxruntime.so.1",
+        "mib": 24
+      }
+    ]
+  },
+  "bench": [
+    {
+      "option": "transformers",
+      "model": "minilm",
+      "phase": "single",
+      "node": "v22.16.0",
+      "platform": "darwin arm64",
+      "cpu": "Apple M1 (Virtual)",
+      "logicalCores": 3,
+      "chunks": 1000,
+      "loadMs": 423,
+      "chunksPerSecond": 24.6,
+      "seconds": 40.6,
+      "peakRssMiB": 360
+    },
+    {
+      "option": "transformers",
+      "model": "minilm",
+      "phase": "pool",
+      "node": "v22.16.0",
+      "platform": "darwin arm64",
+      "cpu": "Apple M1 (Virtual)",
+      "logicalCores": 3,
+      "chunks": 1000,
+      "workers": 2,
+      "readyMs": 375,
+      "passesChunksPerSecond": [49.5, 52.2, 59.4],
+      "chunksPerSecond": 52.2,
+      "peakRssMiB": 611
+    },
+    {
+      "option": "transformers",
+      "model": "bge-small",
+      "phase": "single",
+      "node": "v22.16.0",
+      "platform": "darwin arm64",
+      "cpu": "Apple M1 (Virtual)",
+      "logicalCores": 3,
+      "chunks": 1000,
+      "loadMs": 370,
+      "chunksPerSecond": 13.9,
+      "seconds": 72,
+      "peakRssMiB": 328
+    },
+    {
+      "option": "transformers",
+      "model": "bge-small",
+      "phase": "pool",
+      "node": "v22.16.0",
+      "platform": "darwin arm64",
+      "cpu": "Apple M1 (Virtual)",
+      "logicalCores": 3,
+      "chunks": 1000,
+      "workers": 2,
+      "readyMs": 518,
+      "passesChunksPerSecond": [20.3, 19.4, 23.9],
+      "chunksPerSecond": 20.3,
+      "peakRssMiB": 587
+    }
+  ]
+}

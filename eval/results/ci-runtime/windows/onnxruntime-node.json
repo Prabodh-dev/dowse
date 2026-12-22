@@ -1,0 +1,146 @@
+{
+  "option": "onnxruntime-node",
+  "machine": {
+    "platform": "win32",
+    "arch": "x64",
+    "release": "10.0.26100",
+    "cpu": "AMD EPYC 9V74 80-Core Processor                ",
+    "logicalCores": 4
+  },
+  "node": "v22.16.0",
+  "install": {
+    "seconds": 3.4,
+    "nodeModulesMiB": 294.9,
+    "packages": 20,
+    "hostsRequested": {
+      "registry.npmjs.org": 2
+    },
+    "installScripts": [
+      {
+        "package": "onnxruntime-node@1.31.1",
+        "script": "postinstall",
+        "command": "node ./script/install"
+      }
+    ],
+    "nativeAddons": [
+      "onnxruntime-node/bin/napi-v6/darwin/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/linux/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime_binding.node"
+    ],
+    "gpuFiles": [
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/DirectML.dll",
+        "mib": 17.6
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/dxcompiler.dll",
+        "mib": 21.3
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/DirectML.dll",
+        "mib": 17.7
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/dxcompiler.dll",
+        "mib": 17.2
+      }
+    ],
+    "sharpPresent": false,
+    "largestFiles": [
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1",
+        "mib": 45.3
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.31.1.dylib",
+        "mib": 43.2
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.dylib",
+        "mib": 43.2
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime.dll",
+        "mib": 31.3
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime.dll",
+        "mib": 30.3
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/arm64/libonnxruntime.so.1",
+        "mib": 24.1
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/dxcompiler.dll",
+        "mib": 21.3
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/DirectML.dll",
+        "mib": 17.7
+      }
+    ]
+  },
+  "bench": [
+    {
+      "option": "onnxruntime-node",
+      "model": "minilm",
+      "phase": "single",
+      "node": "v22.16.0",
+      "platform": "win32 x64",
+      "cpu": "AMD EPYC 9V74 80-Core Processor                ",
+      "logicalCores": 4,
+      "chunks": 1000,
+      "loadMs": 299,
+      "chunksPerSecond": 51.2,
+      "seconds": 19.5,
+      "peakRssMiB": 258
+    },
+    {
+      "option": "onnxruntime-node",
+      "model": "minilm",
+      "phase": "pool",
+      "node": "v22.16.0",
+      "platform": "win32 x64",
+      "cpu": "AMD EPYC 9V74 80-Core Processor                ",
+      "logicalCores": 4,
+      "chunks": 1000,
+      "workers": 3,
+      "readyMs": 290,
+      "passesChunksPerSecond": [103.9, 104.4, 104.1],
+      "chunksPerSecond": 104.1,
+      "peakRssMiB": 641
+    },
+    {
+      "option": "onnxruntime-node",
+      "model": "bge-small",
+      "phase": "single",
+      "node": "v22.16.0",
+      "platform": "win32 x64",
+      "cpu": "AMD EPYC 9V74 80-Core Processor                ",
+      "logicalCores": 4,
+      "chunks": 1000,
+      "loadMs": 272,
+      "chunksPerSecond": 26,
+      "seconds": 38.5,
+      "peakRssMiB": 276
+    },
+    {
+      "option": "onnxruntime-node",
+      "model": "bge-small",
+      "phase": "pool",
+      "node": "v22.16.0",
+      "platform": "win32 x64",
+      "cpu": "AMD EPYC 9V74 80-Core Processor                ",
+      "logicalCores": 4,
+      "chunks": 1000,
+      "workers": 3,
+      "readyMs": 432,
+      "passesChunksPerSecond": [52.6, 52.6, 52.6],
+      "chunksPerSecond": 52.6,
+      "peakRssMiB": 656
+    }
+  ]
+}
