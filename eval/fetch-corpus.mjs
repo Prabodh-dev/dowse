@@ -42,7 +42,8 @@ try {
     }
     const archive = join(work, `${source.name}.tar.gz`);
     writeFileSync(archive, data);
-    execFileSync('tar', ['xzf', archive, '-C', work]);
+    // Relative names and a working folder: GNU tar reads "D:" in a Windows path as a remote host.
+    execFileSync('tar', ['xzf', `${source.name}.tar.gz`], { cwd: work });
     const root = join(work, source.folder);
     const docs = join(root, 'docs');
     let count = 0;
