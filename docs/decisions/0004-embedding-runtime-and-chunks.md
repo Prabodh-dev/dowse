@@ -1,6 +1,6 @@
 # 0004: The embedding runtime and the chunk size
 
-Status: accepted for the sandbox measurements; the three-system numbers from the `Runtime` and `Eval` workflows are not in yet. The two rules below ("The rule (fixed before any measurement)" in each part) and the text that explains how their words are applied were committed first, in `65d1c40`, before any measurement for them was run, and have not been changed since. The measurements, the decisions and what was not measured are in the sections that follow them. Decisions: keep Option 1 (transformers.js) and cut chunks at 45 to 72 words and at most 560 characters.
+Status: accepted. The runtime measurements were repeated on the three GitHub-hosted systems (section "CI measurements"); the `Eval` results from CI are not in yet. The two rules below ("The rule (fixed before any measurement)" in each part) and the text that explains how their words are applied were committed first, in `65d1c40`, before any measurement for them was run, and have not been changed since. The measurements, the decisions and what was not measured are in the sections that follow them. Decisions: keep Option 1 (transformers.js) and cut chunks at 45 to 72 words and at most 560 characters.
 
 ## Why this record exists
 
@@ -68,7 +68,7 @@ The winning settings are stored with the index (the chunker id in the `meta` tab
 
 ## Measurements
 
-Nothing in this record comes from a GitHub-hosted runner yet. The numbers marked "sandbox" come from one Linux virtual machine (x86-64, 4 logical cores, Intel Xeon at 2.10 GHz, Node 22.23.5; Node 24.22.3 for the second offline check). The `Runtime` workflow (jobs `Runtime (ubuntu-latest)`, `Runtime (windows-latest)`, `Runtime (macos-latest)`) repeats part A on the three systems and uploads the raw results; the `Eval` workflow repeats part B. Their results are not in this record. Raw sandbox data: `eval/results/linux-sandbox-runtime.json` and `eval/results/linux-sandbox-variants/`.
+The numbers marked "sandbox" come from one Linux virtual machine (x86-64, 4 logical cores, Intel Xeon at 2.10 GHz, Node 22.23.5; Node 24.22.3 for the second offline check). The `Runtime` workflow (jobs `Runtime (ubuntu-latest)`, `Runtime (windows-latest)`, `Runtime (macos-latest)`) repeated part A on the three systems; its numbers are in "CI measurements" below. The `Eval` workflow repeats part B; its results are not in this record. Raw sandbox data: `eval/results/linux-sandbox-runtime.json` and `eval/results/linux-sandbox-variants/`.
 
 ## Part A results: the runtime
 
@@ -129,6 +129,8 @@ Each cell is one run on a shared virtual machine. For scale: the Phase 2 run emb
 | (b) throughput at least 50 % of Option 1                         | **no**: 0.21 to 0.25 (sandbox; not yet measured on windows and macos)                       | not asked (its test is at least 100 %: 0.82 to 1.07, inside the 0.9 to 1.1 band)                          |
 | (c) nothing downloaded, nothing built, no GPU libraries or sharp | yes on Linux (not yet run on windows and macos)                                             | **no**: downloads 271 MiB from api.nuget.org on Linux x64, and the package holds GPU DLLs on every system |
 | (d) works with the network blocked, Node 22.16 and 24            | yes on Node 22.23.5 and 24.22.3 (22.16.0 not yet run)                                       | yes on Node 22.23.5 and 24.22.3 (22.16.0 not yet run)                                                     |
+
+The cells marked "not yet" were measured later on the three runners, see "CI measurements" below.
 
 The rule is a conjunction: one failed condition decides the option, whatever the unmeasured ones turn out to be. Option 3 fails (a) and (b) on the one system measured; the arithmetic of a WebAssembly build does not depend on the operating system, so I do not expect the other two systems to change (a), and (b) is missed by a factor of four. Option 2 fails (c) because of what its package contains and what its install script does, which is the same on every system for the package files and on Linux x64 for the download. No condition that could change the outcome is missing, so the outcome is not "between the lines". The `Runtime` workflow will confirm the three-system numbers; if they contradict this, this record has to be revised.
 
@@ -293,10 +295,109 @@ An index built with other settings is re-chunked on the next `dowse index`. The 
 
 Tests (`tests/semantic.test.ts`, "an index made with the previous chunk settings"): an index of ten files made with the previous settings (30, 50, 10, 600) and embedded is re-chunked and re-embedded to the exact number of chunks the new settings give, the message appears once and not on the run after; a re-embedding stopped after the first group of 64 resumes and embeds exactly the rest, without reading the files again.
 
+## CI measurements
+
+These numbers come from the `Runtime` workflow on GitHub-hosted runners, one run per system, copied from the raw result files (`eval/results/ci-runtime/<system>/`: `compare.json`, `offline-22.json`, `offline-24.json` and one `result.json` per option). Nothing here is estimated. The set is 1,000 evenly spaced chunks of the corpus, cut with the chunker of the branch at that time (45 to 72 words), so it is not the same set as the sandbox measurement above (Phase 2 chunker): it holds five chunks that reach the 256-token limit, the sandbox set one. Each cell is one run; the pool figure is the median of three passes after a warm-up. The macOS runner has 3 logical cores, so its pool has 2 workers; the others have 4 cores and 3 workers.
+
+| Runner         | Machine                                                     | Node (install, speed) | Node (second blocked-network pass) |
+| -------------- | ----------------------------------------------------------- | --------------------- | ---------------------------------- |
+| ubuntu-latest  | linux x64, INTEL(R) XEON(R) PLATINUM 8573C, 4 logical cores | v22.16.0              | v24.24.0                           |
+| windows-latest | win32 x64, AMD EPYC 9V74 80-Core Processor, 4 logical cores | v22.16.0              | v24.24.0                           |
+| macos-latest   | darwin arm64, Apple M1 (Virtual), 3 logical cores           | v22.16.0              | v24.24.0                           |
+
+### Install
+
+| Runner         | Option              | Install time | node_modules | Hosts contacted (requests)                  | Downloaded beyond the registry                            | Install scripts that ran     | Native addons | sharp |
+| -------------- | ------------------- | ------------ | ------------ | ------------------------------------------- | --------------------------------------------------------- | ---------------------------- | ------------- | ----- |
+| ubuntu-latest  | 1: transformers.js  | 11.2 s       | 732.3 MiB    | registry.npmjs.org (116), api.nuget.org (3) | yes: CUDA 259.5 MiB (+ TensorRT 1 MiB) from api.nuget.org | onnxruntime-node, protobufjs | 6             | yes   |
+| ubuntu-latest  | 2: onnxruntime-node | 7.2 s        | 566.8 MiB    | registry.npmjs.org (2), api.nuget.org (3)   | yes: CUDA 270.9 MiB (+ TensorRT 1 MiB) from api.nuget.org | onnxruntime-node             | 5             | no    |
+| ubuntu-latest  | 3: onnxruntime-web  | 1.8 s        | 150.7 MiB    | registry.npmjs.org (1)                      | no                                                        | protobufjs                   | 0             | no    |
+| windows-latest | 1: transformers.js  | 7.8 s        | 472.4 MiB    | registry.npmjs.org (115)                    | no                                                        | onnxruntime-node, protobufjs | 6             | yes   |
+| windows-latest | 2: onnxruntime-node | 3.4 s        | 294.9 MiB    | registry.npmjs.org (2)                      | no                                                        | onnxruntime-node             | 5             | no    |
+| windows-latest | 3: onnxruntime-web  | 2.6 s        | 150.7 MiB    | registry.npmjs.org (20)                     | no                                                        | protobufjs                   | 0             | no    |
+| macos-latest   | 1: transformers.js  | 7.8 s        | 471.2 MiB    | registry.npmjs.org (116)                    | no                                                        | onnxruntime-node, protobufjs | 6             | yes   |
+| macos-latest   | 2: onnxruntime-node | 7.5 s        | 294.9 MiB    | registry.npmjs.org (21)                     | no                                                        | onnxruntime-node             | 5             | no    |
+| macos-latest   | 3: onnxruntime-web  | 3.8 s        | 150.7 MiB    | registry.npmjs.org (18)                     | no                                                        | protobufjs                   | 0             | no    |
+
+### Vectors and token ids against option 1
+
+The cosine is between the vector of option 1 and the vector of the option for the same chunk. The pool run gave the same figures as the single-thread run in every row.
+
+| Runner         | Option           | Model     | Token ids identical | Mean cosine | Minimum cosine | Chunks below 0.999 |
+| -------------- | ---------------- | --------- | ------------------- | ----------- | -------------- | ------------------ |
+| ubuntu-latest  | onnxruntime-node | minilm    | 995 of 1000         | 0.999882    | 0.982993       | 31                 |
+| ubuntu-latest  | onnxruntime-node | bge-small | 995 of 1000         | 0.99989     | 0.98631        | 32                 |
+| ubuntu-latest  | onnxruntime-web  | minilm    | 995 of 1000         | 0.997543    | 0.983872       | 949                |
+| ubuntu-latest  | onnxruntime-web  | bge-small | 995 of 1000         | 0.997767    | 0.985453       | 1000               |
+| windows-latest | onnxruntime-node | minilm    | 995 of 1000         | 0.999882    | 0.982993       | 31                 |
+| windows-latest | onnxruntime-node | bge-small | 995 of 1000         | 0.99989     | 0.98631        | 32                 |
+| windows-latest | onnxruntime-web  | minilm    | 995 of 1000         | 0.997543    | 0.983872       | 949                |
+| windows-latest | onnxruntime-web  | bge-small | 995 of 1000         | 0.997767    | 0.985453       | 1000               |
+| macos-latest   | onnxruntime-node | minilm    | 995 of 1000         | 0.999889    | 0.985903       | 31                 |
+| macos-latest   | onnxruntime-node | bge-small | 995 of 1000         | 0.999883    | 0.984268       | 32                 |
+| macos-latest   | onnxruntime-web  | minilm    | 995 of 1000         | 0.998403    | 0.987288       | 727                |
+| macos-latest   | onnxruntime-web  | bge-small | 995 of 1000         | 0.998035    | 0.985971       | 986                |
+
+All chunks below 0.999 for option 2 (31 or 32 per model) lie in the four batches of eight that contain the five chunks cut at 256 tokens (checked for `minilm` on all three systems), and the ids differ for exactly those five chunks: the same cause as in the sandbox (transformers.js drops the closing `[SEP]` when it cuts, and the q8 activation scale is shared by the batch).
+
+### Speed, load time and memory
+
+| Runner         | Model     | Option              | Load (one thread) | Pool ready         | One thread, chunks/s | Pool, chunks/s | Pool ratio to option 1 | Peak RSS one thread | Peak RSS pool |
+| -------------- | --------- | ------------------- | ----------------- | ------------------ | -------------------- | -------------- | ---------------------- | ------------------- | ------------- |
+| ubuntu-latest  | minilm    | 1: transformers.js  | 258 ms            | 453 ms (3 workers) | 53                   | 116.6          | 1.00                   | 345 MiB             | 840 MiB       |
+| ubuntu-latest  | minilm    | 2: onnxruntime-node | 137 ms            | 245 ms (3 workers) | 56.3                 | 127.5          | 1.09                   | 294 MiB             | 695 MiB       |
+| ubuntu-latest  | minilm    | 3: onnxruntime-web  | 472 ms            | 781 ms (3 workers) | 9.5                  | 19.8           | 0.17                   | 468 MiB             | 776 MiB       |
+| ubuntu-latest  | bge-small | 1: transformers.js  | 313 ms            | 521 ms (3 workers) | 28.6                 | 63.9           | 1.00                   | 338 MiB             | 848 MiB       |
+| ubuntu-latest  | bge-small | 2: onnxruntime-node | 195 ms            | 338 ms (3 workers) | 29.1                 | 64.6           | 1.01                   | 315 MiB             | 733 MiB       |
+| ubuntu-latest  | bge-small | 3: onnxruntime-web  | 583 ms            | 971 ms (3 workers) | 4.8                  | 10.1           | 0.16                   | 518 MiB             | 828 MiB       |
+| windows-latest | minilm    | 1: transformers.js  | 491 ms            | 543 ms (3 workers) | 48                   | 99.2           | 1.00                   | 280 MiB             | 753 MiB       |
+| windows-latest | minilm    | 2: onnxruntime-node | 299 ms            | 290 ms (3 workers) | 51.2                 | 104.1          | 1.05                   | 258 MiB             | 641 MiB       |
+| windows-latest | minilm    | 3: onnxruntime-web  | 441 ms            | 717 ms (3 workers) | 12                   | 23             | 0.23                   | 404 MiB             | 579 MiB       |
+| windows-latest | bge-small | 1: transformers.js  | 387 ms            | 637 ms (3 workers) | 25.9                 | 52.2           | 1.00                   | 295 MiB             | 737 MiB       |
+| windows-latest | bge-small | 2: onnxruntime-node | 272 ms            | 432 ms (3 workers) | 26                   | 52.6           | 1.01                   | 276 MiB             | 656 MiB       |
+| windows-latest | bge-small | 3: onnxruntime-web  | 698 ms            | 893 ms (3 workers) | 6.1                  | 12.5           | 0.24                   | 427 MiB             | 660 MiB       |
+| macos-latest   | minilm    | 1: transformers.js  | 423 ms            | 375 ms (2 workers) | 24.6                 | 52.2           | 1.00                   | 360 MiB             | 611 MiB       |
+| macos-latest   | minilm    | 2: onnxruntime-node | 327 ms            | 366 ms (2 workers) | 23                   | 51.3           | 0.98                   | 298 MiB             | 526 MiB       |
+| macos-latest   | minilm    | 3: onnxruntime-web  | 481 ms            | 585 ms (2 workers) | 6.8                  | 12.2           | 0.23                   | 464 MiB             | 632 MiB       |
+| macos-latest   | bge-small | 1: transformers.js  | 370 ms            | 518 ms (2 workers) | 13.9                 | 20.3           | 1.00                   | 328 MiB             | 587 MiB       |
+| macos-latest   | bge-small | 2: onnxruntime-node | 430 ms            | 233 ms (2 workers) | 14.6                 | 34.3           | 1.69                   | 320 MiB             | 517 MiB       |
+| macos-latest   | bge-small | 3: onnxruntime-web  | 536 ms            | 706 ms (2 workers) | 3.5                  | 6.6            | 0.33                   | 489 MiB             | 667 MiB       |
+
+### Network blocked
+
+Each option embedded 24 chunks with one thread and with the pool, with every network call blocked (`scripts/block-network.cjs` and unroutable proxy variables).
+
+| Runner         | Option           | Node 22.16.0: one thread / pool | Node 24: one thread / pool |
+| -------------- | ---------------- | ------------------------------- | -------------------------- |
+| ubuntu-latest  | transformers     | ok / ok                         | ok / ok                    |
+| ubuntu-latest  | onnxruntime-node | ok / ok                         | ok / ok                    |
+| ubuntu-latest  | onnxruntime-web  | ok / ok                         | ok / ok                    |
+| windows-latest | transformers     | ok / ok                         | ok / ok                    |
+| windows-latest | onnxruntime-node | ok / ok                         | ok / ok                    |
+| windows-latest | onnxruntime-web  | ok / ok                         | ok / ok                    |
+| macos-latest   | transformers     | ok / ok                         | ok / ok                    |
+| macos-latest   | onnxruntime-node | ok / ok                         | ok / ok                    |
+| macos-latest   | onnxruntime-web  | ok / ok                         | ok / ok                    |
+
+### Do the CI numbers agree with the sandbox and with the rule?
+
+They agree with the sandbox on every condition that decides the rule, and the outcome (option 1 stays) does not change. Nothing contradicts a condition, so the rules and the decision above are unchanged.
+
+- **Option 3 fails (a) and (b) on all three systems.** Mean cosine 0.9975 to 0.9984 (needs 0.999) and minimum 0.9839 to 0.9873 (needs 0.99). Pool throughput against option 1 is 0.17, 0.23 and 0.23 for `minilm` and 0.16, 0.24 and 0.33 for `bge-small` on ubuntu, windows and macos (needs 0.5); the sandbox gave 0.23 and 0.21. (c) holds on all three (registry only, no addon, no GPU files, no sharp) and (d) holds on all three, so it fails only on vectors and speed.
+- **Option 2 fails (c) on Linux and (a) on all three.** On ubuntu the install downloaded 270.9 MiB of CUDA libraries from `api.nuget.org`, as in the sandbox. On windows and macos nothing was downloaded beyond the registry. Its pool throughput is 0.98 to 1.09 of option 1 for `minilm` and 1.01 to 1.69 for `bge-small`, so the second branch of the rule would not have been blocked by speed.
+- **Differences from the sandbox to flag.**
+  1. Option 2's minimum cosine is 0.983 (`minilm`) and 0.986 (`bge-small`) on ubuntu and windows and 0.986 and 0.984 on macos, under the 0.99 the rule asks for. In the sandbox it was 0.9900 and 0.9921, which passed narrowly. The mean (0.99988) is above 0.999 everywhere. The cause is the larger number of chunks cut at 256 tokens in this set (5 against 1), so (a) does not hold for option 2 on CI, as written. It did not matter for the outcome, because (c) already fails on Linux.
+  2. The decision text above says option 2's package "holds GPU DLLs on every system". The DirectML and dxcompiler DLLs are in `node_modules` on all three systems, but they are not among the file name patterns the rule lists for condition (c) (`*cuda*`, `*tensorrt*`, `*providers_*`). By the rule as written, (c) fails for option 2 only on Linux x64, where the CUDA download happens; that is enough, since (c) must hold on all three.
+  3. Install sizes differ by system and the sandbox only had Linux: option 1 is 732 MiB on ubuntu (the same as the sandbox) and 472 and 471 MiB on windows and macos, where nothing is downloaded and the CUDA files do not exist. Option 2 is 567, 295 and 295 MiB, option 3 is 151 MiB everywhere. Install times are not comparable with the sandbox (the sandbox installs used a warm npm cache).
+  4. Speed on CI is higher than in the sandbox on ubuntu for one thread (option 1 `minilm`: 53.0 against 39.1 chunks per second) and similar for the pool (116.6 against 124.7). Windows is about 15 percent below ubuntu in the pool and macos about half (2 workers).
+  5. Unexplained: on macos option 2 with `bge-small` is 1.69 times option 1 in the pool (34.3 against 20.3 chunks per second), while one thread is 14.6 against 13.9 and the passes of option 1 are 20.3, 19.4 and 23.9. The macos pool figures of option 1 also vary between passes (`minilm` 49.5 to 59.4). I read it as noise on a shared virtual machine, but I did not investigate it. It changes no condition.
+- **Node versions.** Install, speed and vectors ran on Node 22.16.0, the oldest supported version; the blocked-network check ran on 22.16.0 and again on 24.24.0. All options passed on all systems, one thread and pool.
+
+What the zips did not contain: results of the `Package` jobs (the stricter `verify-pack`), the `Model` workflow and the `Eval` workflow. They are not covered here. No file was missing from the three `Runtime` archives.
+
 ## What was not measured
 
-- Windows and macOS: no number in this record comes from them. The `Runtime` workflow (install, speed, vectors, blocked network on Node 22.16.0 and 24) and the `Package` jobs (the stricter verify-pack) are the first runs.
-- Node 22.16.0, the lowest supported version, was not available in the sandbox; the blocked-network check there is the `Runtime` workflow.
+- Windows and macOS for part A are now measured ("CI measurements"). Still not seen: the `Package` jobs (the stricter verify-pack, and the node_modules size ceiling of 1,000 MiB on those systems), and part B on any runner.
 - The retrieval evaluation with the vectors of Option 2 or 3 was not run, because the rule decided without it. `eval/run.mjs` can run any provider through `dowse`'s own code, but the prototypes are not wired into it.
 - One run per variant and per runtime option, with other work on the machine at times; no repeats, so no spread. The cells of the speed tables differ by 10 to 20 percent from run to run.
 - The fp32 `minilm` model, and any other quantization, with `onnxruntime-web`.

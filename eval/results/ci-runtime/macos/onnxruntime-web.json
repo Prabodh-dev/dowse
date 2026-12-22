@@ -1,0 +1,123 @@
+{
+  "option": "onnxruntime-web",
+  "machine": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "release": "25.6.0",
+    "cpu": "Apple M1 (Virtual)",
+    "logicalCores": 3
+  },
+  "node": "v22.16.0",
+  "install": {
+    "seconds": 3.8,
+    "nodeModulesMiB": 150.7,
+    "packages": 12,
+    "hostsRequested": {
+      "registry.npmjs.org": 18
+    },
+    "installScripts": [
+      {
+        "package": "protobufjs@7.6.6",
+        "script": "postinstall",
+        "command": "node scripts/postinstall"
+      }
+    ],
+    "nativeAddons": [],
+    "gpuFiles": [],
+    "sharpPresent": false,
+    "largestFiles": [
+      {
+        "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm",
+        "mib": 28.2
+      },
+      {
+        "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm",
+        "mib": 27.4
+      },
+      {
+        "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.jspi.wasm",
+        "mib": 17.1
+      },
+      {
+        "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.wasm",
+        "mib": 14.2
+      },
+      {
+        "file": "onnxruntime-web/dist/ort.all.js",
+        "mib": 5.8
+      },
+      {
+        "file": "onnxruntime-web/dist/ort.all.mjs",
+        "mib": 5.7
+      },
+      {
+        "file": "onnxruntime-web/dist/ort.webgl.js",
+        "mib": 3.4
+      },
+      {
+        "file": "onnxruntime-web/dist/ort.webgl.mjs",
+        "mib": 3.4
+      }
+    ]
+  },
+  "bench": [
+    {
+      "option": "onnxruntime-web",
+      "model": "minilm",
+      "phase": "single",
+      "node": "v22.16.0",
+      "platform": "darwin arm64",
+      "cpu": "Apple M1 (Virtual)",
+      "logicalCores": 3,
+      "chunks": 1000,
+      "loadMs": 481,
+      "chunksPerSecond": 6.8,
+      "seconds": 146.2,
+      "peakRssMiB": 464
+    },
+    {
+      "option": "onnxruntime-web",
+      "model": "minilm",
+      "phase": "pool",
+      "node": "v22.16.0",
+      "platform": "darwin arm64",
+      "cpu": "Apple M1 (Virtual)",
+      "logicalCores": 3,
+      "chunks": 1000,
+      "workers": 2,
+      "readyMs": 585,
+      "passesChunksPerSecond": [12.3, 12.2, 12.2],
+      "chunksPerSecond": 12.2,
+      "peakRssMiB": 632
+    },
+    {
+      "option": "onnxruntime-web",
+      "model": "bge-small",
+      "phase": "single",
+      "node": "v22.16.0",
+      "platform": "darwin arm64",
+      "cpu": "Apple M1 (Virtual)",
+      "logicalCores": 3,
+      "chunks": 1000,
+      "loadMs": 536,
+      "chunksPerSecond": 3.5,
+      "seconds": 284,
+      "peakRssMiB": 489
+    },
+    {
+      "option": "onnxruntime-web",
+      "model": "bge-small",
+      "phase": "pool",
+      "node": "v22.16.0",
+      "platform": "darwin arm64",
+      "cpu": "Apple M1 (Virtual)",
+      "logicalCores": 3,
+      "chunks": 1000,
+      "workers": 2,
+      "readyMs": 706,
+      "passesChunksPerSecond": [7.1, 6.5, 6.6],
+      "chunksPerSecond": 6.6,
+      "peakRssMiB": 667
+    }
+  ]
+}

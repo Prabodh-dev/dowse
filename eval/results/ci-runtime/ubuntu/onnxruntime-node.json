@@ -1,0 +1,159 @@
+{
+  "option": "onnxruntime-node",
+  "machine": {
+    "platform": "linux",
+    "arch": "x64",
+    "release": "7.0.0-1024-azure",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logicalCores": 4
+  },
+  "node": "v22.16.0",
+  "install": {
+    "seconds": 7.2,
+    "nodeModulesMiB": 566.8,
+    "packages": 20,
+    "hostsRequested": {
+      "registry.npmjs.org": 2,
+      "api.nuget.org": 3
+    },
+    "installScripts": [
+      {
+        "package": "onnxruntime-node@1.31.1",
+        "script": "postinstall",
+        "command": "node ./script/install"
+      }
+    ],
+    "nativeAddons": [
+      "onnxruntime-node/bin/napi-v6/darwin/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/linux/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime_binding.node"
+    ],
+    "gpuFiles": [
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_cuda.so",
+        "mib": 270.9
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_shared.so",
+        "mib": 0
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_tensorrt.so",
+        "mib": 1
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/DirectML.dll",
+        "mib": 17.6
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/dxcompiler.dll",
+        "mib": 21.3
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/DirectML.dll",
+        "mib": 17.7
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/dxcompiler.dll",
+        "mib": 17.2
+      }
+    ],
+    "sharpPresent": false,
+    "largestFiles": [
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_cuda.so",
+        "mib": 270.9
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1",
+        "mib": 45.3
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.31.1.dylib",
+        "mib": 43.2
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.dylib",
+        "mib": 43.2
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime.dll",
+        "mib": 31.3
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime.dll",
+        "mib": 30.3
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/arm64/libonnxruntime.so.1",
+        "mib": 24.1
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/dxcompiler.dll",
+        "mib": 21.3
+      }
+    ]
+  },
+  "bench": [
+    {
+      "option": "onnxruntime-node",
+      "model": "minilm",
+      "phase": "single",
+      "node": "v22.16.0",
+      "platform": "linux x64",
+      "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "logicalCores": 4,
+      "chunks": 1000,
+      "loadMs": 137,
+      "chunksPerSecond": 56.3,
+      "seconds": 17.8,
+      "peakRssMiB": 294
+    },
+    {
+      "option": "onnxruntime-node",
+      "model": "minilm",
+      "phase": "pool",
+      "node": "v22.16.0",
+      "platform": "linux x64",
+      "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "logicalCores": 4,
+      "chunks": 1000,
+      "workers": 3,
+      "readyMs": 245,
+      "passesChunksPerSecond": [127.7, 127.1, 127.5],
+      "chunksPerSecond": 127.5,
+      "peakRssMiB": 695
+    },
+    {
+      "option": "onnxruntime-node",
+      "model": "bge-small",
+      "phase": "single",
+      "node": "v22.16.0",
+      "platform": "linux x64",
+      "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "logicalCores": 4,
+      "chunks": 1000,
+      "loadMs": 195,
+      "chunksPerSecond": 29.1,
+      "seconds": 34.4,
+      "peakRssMiB": 315
+    },
+    {
+      "option": "onnxruntime-node",
+      "model": "bge-small",
+      "phase": "pool",
+      "node": "v22.16.0",
+      "platform": "linux x64",
+      "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "logicalCores": 4,
+      "chunks": 1000,
+      "workers": 3,
+      "readyMs": 338,
+      "passesChunksPerSecond": [64.1, 64.6, 65.3],
+      "chunksPerSecond": 64.6,
+      "peakRssMiB": 733
+    }
+  ]
+}

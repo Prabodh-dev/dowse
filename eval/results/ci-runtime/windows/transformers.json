@@ -1,0 +1,152 @@
+{
+  "option": "transformers",
+  "machine": {
+    "platform": "win32",
+    "arch": "x64",
+    "release": "10.0.26100",
+    "cpu": "AMD EPYC 9V74 80-Core Processor                ",
+    "logicalCores": 4
+  },
+  "node": "v22.16.0",
+  "install": {
+    "seconds": 7.8,
+    "nodeModulesMiB": 472.4,
+    "packages": 34,
+    "hostsRequested": {
+      "registry.npmjs.org": 115
+    },
+    "installScripts": [
+      {
+        "package": "onnxruntime-node@1.30.0",
+        "script": "postinstall",
+        "command": "node ./script/install"
+      },
+      {
+        "package": "protobufjs@7.6.6",
+        "script": "postinstall",
+        "command": "node scripts/postinstall"
+      }
+    ],
+    "nativeAddons": [
+      "@img/sharp-win32-x64/lib/sharp-win32-x64-0.35.6.node",
+      "onnxruntime-node/bin/napi-v6/darwin/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/linux/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime_binding.node",
+      "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime_binding.node"
+    ],
+    "gpuFiles": [
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/DirectML.dll",
+        "mib": 17.6
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/dxcompiler.dll",
+        "mib": 21.3
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/DirectML.dll",
+        "mib": 17.7
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/dxcompiler.dll",
+        "mib": 17.2
+      }
+    ],
+    "sharpPresent": true,
+    "largestFiles": [
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1",
+        "mib": 43.7
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.30.0.dylib",
+        "mib": 42.5
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.dylib",
+        "mib": 42.5
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime.dll",
+        "mib": 28.4
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime.dll",
+        "mib": 27.4
+      },
+      {
+        "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm",
+        "mib": 27
+      },
+      {
+        "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm",
+        "mib": 25.6
+      },
+      {
+        "file": "onnxruntime-node/bin/napi-v6/linux/arm64/libonnxruntime.so.1",
+        "mib": 24
+      }
+    ]
+  },
+  "bench": [
+    {
+      "option": "transformers",
+      "model": "minilm",
+      "phase": "single",
+      "node": "v22.16.0",
+      "platform": "win32 x64",
+      "cpu": "AMD EPYC 9V74 80-Core Processor                ",
+      "logicalCores": 4,
+      "chunks": 1000,
+      "loadMs": 491,
+      "chunksPerSecond": 48,
+      "seconds": 20.8,
+      "peakRssMiB": 280
+    },
+    {
+      "option": "transformers",
+      "model": "minilm",
+      "phase": "pool",
+      "node": "v22.16.0",
+      "platform": "win32 x64",
+      "cpu": "AMD EPYC 9V74 80-Core Processor                ",
+      "logicalCores": 4,
+      "chunks": 1000,
+      "workers": 3,
+      "readyMs": 543,
+      "passesChunksPerSecond": [96.4, 99.2, 99.3],
+      "chunksPerSecond": 99.2,
+      "peakRssMiB": 753
+    },
+    {
+      "option": "transformers",
+      "model": "bge-small",
+      "phase": "single",
+      "node": "v22.16.0",
+      "platform": "win32 x64",
+      "cpu": "AMD EPYC 9V74 80-Core Processor                ",
+      "logicalCores": 4,
+      "chunks": 1000,
+      "loadMs": 387,
+      "chunksPerSecond": 25.9,
+      "seconds": 38.7,
+      "peakRssMiB": 295
+    },
+    {
+      "option": "transformers",
+      "model": "bge-small",
+      "phase": "pool",
+      "node": "v22.16.0",
+      "platform": "win32 x64",
+      "cpu": "AMD EPYC 9V74 80-Core Processor                ",
+      "logicalCores": 4,
+      "chunks": 1000,
+      "workers": 3,
+      "readyMs": 637,
+      "passesChunksPerSecond": [52.2, 52.1, 52.4],
+      "chunksPerSecond": 52.2,
+      "peakRssMiB": 737
+    }
+  ]
+}
