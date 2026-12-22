@@ -64,10 +64,14 @@ function tracedEnv(hostsFile, extra = {}) {
   };
 }
 
+/** The set of host names the trace recorded. Compare with .has(), whole names only. */
 function requestedHosts(file) {
-  if (!existsSync(file)) return [];
-  return [...new Set(readFileSync(file, 'utf8').split('\n').filter(Boolean))];
+  if (!existsSync(file)) return new Set();
+  return new Set(readFileSync(file, 'utf8').split('\n').filter(Boolean));
 }
+
+/** The host whose request means the GPU libraries were downloaded. */
+const NUGET_HOST = 'api.nuget.org';
 
 /** Names of the installed packages that have a preinstall, install or postinstall script. */
 function installScriptPackages(modulesDir) {
@@ -150,16 +154,16 @@ try {
   // install script of onnxruntime-node downloads GPU libraries from NuGet (see the README).
   const linuxX64 = process.platform === 'linux' && process.arch === 'x64';
   const hosts = requestedHosts(hostsFile);
-  const allowed = new Set(['registry.npmjs.org', ...(linuxX64 ? ['api.nuget.org'] : [])]);
+  const allowed = new Set(['registry.npmjs.org', ...(linuxX64 ? [NUGET_HOST] : [])]);
   // A request whose host the trace could not read is reported, not failed: it cannot be told apart
   // from a registry request, and a wrong failure here would block the required Package jobs.
-  const stray = hosts.filter((host) => host !== 'unknown' && !allowed.has(host));
+  const stray = [...hosts].filter((host) => host !== 'unknown' && !allowed.has(host));
   check(stray.length === 0, `npm install contacted unexpected hosts: ${stray.join(', ')}`);
-  if (hosts.includes('unknown'))
+  if (hosts.has('unknown'))
     console.log('NOTE: some install requests had a host the trace could not read');
   const cuda = join(onnxDir, 'bin', 'napi-v6', 'linux', 'x64', 'libonnxruntime_providers_cuda.so');
   check(
-    existsSync(cuda) === hosts.includes('api.nuget.org'),
+    existsSync(cuda) === hosts.has(NUGET_HOST),
     'the GPU libraries and the NuGet request do not match each other',
   );
   if (existsSync(cuda)) {
@@ -177,7 +181,7 @@ try {
       tracedEnv(skipHosts, { ONNXRUNTIME_NODE_INSTALL: 'skip' }),
     );
     check(
-      !requestedHosts(skipHosts).includes('api.nuget.org'),
+      !requestedHosts(skipHosts).has(NUGET_HOST),
       'ONNXRUNTIME_NODE_INSTALL=skip still contacted NuGet',
     );
     check(
@@ -202,7 +206,7 @@ try {
     rmSync(skipPrefix, { recursive: true, force: true });
   } else {
     console.log(
-      `ok: the npm install contacted only ${hosts.join(', ')}; no GPU libraries were downloaded`,
+      `ok: the npm install contacted only ${[...hosts].join(', ')}; no GPU libraries were downloaded`,
     );
   }
 
