@@ -148,15 +148,15 @@ console.error(
 
 // ---- benchmark
 const bench = [];
+const benchDir = path.join(dir, 'bench');
+mkdirSync(path.join(benchDir, 'lib'), { recursive: true });
+for (const file of ['embedder.mjs', 'worker.mjs', 'bench.mjs']) {
+  cpSync(path.join(root, 'scripts', 'runtime', file), path.join(benchDir, file));
+}
+for (const file of ['tokenize.mjs', 'pooling.mjs']) {
+  cpSync(path.join(root, 'scripts', 'runtime', 'lib', file), path.join(benchDir, 'lib', file));
+}
 if (!noBench) {
-  const benchDir = path.join(dir, 'bench');
-  mkdirSync(path.join(benchDir, 'lib'), { recursive: true });
-  for (const file of ['embedder.mjs', 'worker.mjs', 'bench.mjs']) {
-    cpSync(path.join(root, 'scripts', 'runtime', file), path.join(benchDir, file));
-  }
-  for (const file of ['tokenize.mjs', 'pooling.mjs']) {
-    cpSync(path.join(root, 'scripts', 'runtime', 'lib', file), path.join(benchDir, 'lib', file));
-  }
   for (const model of models) {
     for (const phase of ['single', 'pool']) {
       const resultFile = path.join(out, `${model}-${phase}.json`);

@@ -1,0 +1,601 @@
+{
+  "note": "Sandbox run of scripts/runtime/run-option.mjs: 1,000 real chunks, one thread and the worker pool. Linux x64, Node 22.23.5. Install timings and hosts come from a warm npm cache (npm serves metadata younger than five minutes without a request); installWithColdNpmCache repeats Option 3 with an empty cache.",
+  "options": {
+    "transformers": {
+      "option": "transformers",
+      "machine": {
+        "platform": "linux",
+        "arch": "x64",
+        "release": "6.18.44-fc-v4990",
+        "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "logicalCores": 4
+      },
+      "node": "v22.23.5",
+      "install": {
+        "seconds": 24.2,
+        "nodeModulesMiB": 732.3,
+        "packages": 34,
+        "hostsRequested": {
+          "registry.npmjs.org": 70,
+          "api.nuget.org": 3
+        },
+        "installScripts": [
+          {
+            "package": "onnxruntime-node@1.30.0",
+            "script": "postinstall",
+            "command": "node ./script/install"
+          },
+          {
+            "package": "protobufjs@7.6.6",
+            "script": "postinstall",
+            "command": "node scripts/postinstall"
+          }
+        ],
+        "nativeAddons": [
+          "@img/sharp-linux-x64/lib/sharp-linux-x64-0.35.6.node",
+          "onnxruntime-node/bin/napi-v6/darwin/arm64/onnxruntime_binding.node",
+          "onnxruntime-node/bin/napi-v6/linux/arm64/onnxruntime_binding.node",
+          "onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node",
+          "onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime_binding.node",
+          "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime_binding.node"
+        ],
+        "gpuFiles": [
+          {
+            "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_cuda.so",
+            "mib": 259.5
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_shared.so",
+            "mib": 0
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_tensorrt.so",
+            "mib": 1
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/win32/arm64/DirectML.dll",
+            "mib": 17.6
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/win32/arm64/dxcompiler.dll",
+            "mib": 21.3
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/win32/x64/DirectML.dll",
+            "mib": 17.7
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/win32/x64/dxcompiler.dll",
+            "mib": 17.2
+          }
+        ],
+        "sharpPresent": true,
+        "largestFiles": [
+          {
+            "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_cuda.so",
+            "mib": 259.5
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1",
+            "mib": 43.7
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.30.0.dylib",
+            "mib": 42.5
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.dylib",
+            "mib": 42.5
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime.dll",
+            "mib": 28.4
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime.dll",
+            "mib": 27.4
+          },
+          {
+            "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm",
+            "mib": 27
+          },
+          {
+            "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm",
+            "mib": 25.6
+          }
+        ]
+      },
+      "bench": [
+        {
+          "option": "transformers",
+          "model": "minilm",
+          "phase": "single",
+          "node": "v22.23.5",
+          "platform": "linux x64",
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+          "logicalCores": 4,
+          "chunks": 1000,
+          "loadMs": 309,
+          "chunksPerSecond": 39.1,
+          "seconds": 25.6,
+          "peakRssMiB": 326
+        },
+        {
+          "option": "transformers",
+          "model": "minilm",
+          "phase": "pool",
+          "node": "v22.23.5",
+          "platform": "linux x64",
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+          "logicalCores": 4,
+          "chunks": 1000,
+          "workers": 3,
+          "readyMs": 422,
+          "passesChunksPerSecond": [118.7, 124.7, 130.4],
+          "chunksPerSecond": 124.7,
+          "peakRssMiB": 838
+        },
+        {
+          "option": "transformers",
+          "model": "bge-small",
+          "phase": "single",
+          "node": "v22.23.5",
+          "platform": "linux x64",
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+          "logicalCores": 4,
+          "chunks": 1000,
+          "loadMs": 309,
+          "chunksPerSecond": 24,
+          "seconds": 41.7,
+          "peakRssMiB": 317
+        },
+        {
+          "option": "transformers",
+          "model": "bge-small",
+          "phase": "pool",
+          "node": "v22.23.5",
+          "platform": "linux x64",
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+          "logicalCores": 4,
+          "chunks": 1000,
+          "workers": 3,
+          "readyMs": 521,
+          "passesChunksPerSecond": [69.2, 67.9, 66.3],
+          "chunksPerSecond": 67.9,
+          "peakRssMiB": 852
+        }
+      ]
+    },
+    "onnxruntime-node": {
+      "option": "onnxruntime-node",
+      "machine": {
+        "platform": "linux",
+        "arch": "x64",
+        "release": "6.18.44-fc-v4990",
+        "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "logicalCores": 4
+      },
+      "node": "v22.23.5",
+      "install": {
+        "seconds": 12.4,
+        "nodeModulesMiB": 566.8,
+        "packages": 20,
+        "hostsRequested": {
+          "api.nuget.org": 3
+        },
+        "installScripts": [
+          {
+            "package": "onnxruntime-node@1.31.1",
+            "script": "postinstall",
+            "command": "node ./script/install"
+          }
+        ],
+        "nativeAddons": [
+          "onnxruntime-node/bin/napi-v6/darwin/arm64/onnxruntime_binding.node",
+          "onnxruntime-node/bin/napi-v6/linux/arm64/onnxruntime_binding.node",
+          "onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node",
+          "onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime_binding.node",
+          "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime_binding.node"
+        ],
+        "gpuFiles": [
+          {
+            "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_cuda.so",
+            "mib": 270.9
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_shared.so",
+            "mib": 0
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_tensorrt.so",
+            "mib": 1
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/win32/arm64/DirectML.dll",
+            "mib": 17.6
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/win32/arm64/dxcompiler.dll",
+            "mib": 21.3
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/win32/x64/DirectML.dll",
+            "mib": 17.7
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/win32/x64/dxcompiler.dll",
+            "mib": 17.2
+          }
+        ],
+        "sharpPresent": false,
+        "largestFiles": [
+          {
+            "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_cuda.so",
+            "mib": 270.9
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1",
+            "mib": 45.3
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.31.1.dylib",
+            "mib": 43.2
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/darwin/arm64/libonnxruntime.1.dylib",
+            "mib": 43.2
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/win32/arm64/onnxruntime.dll",
+            "mib": 31.3
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime.dll",
+            "mib": 30.3
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/linux/arm64/libonnxruntime.so.1",
+            "mib": 24.1
+          },
+          {
+            "file": "onnxruntime-node/bin/napi-v6/win32/arm64/dxcompiler.dll",
+            "mib": 21.3
+          }
+        ]
+      },
+      "bench": [
+        {
+          "option": "onnxruntime-node",
+          "model": "minilm",
+          "phase": "single",
+          "node": "v22.23.5",
+          "platform": "linux x64",
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+          "logicalCores": 4,
+          "chunks": 1000,
+          "loadMs": 182,
+          "chunksPerSecond": 41.7,
+          "seconds": 24,
+          "peakRssMiB": 284
+        },
+        {
+          "option": "onnxruntime-node",
+          "model": "minilm",
+          "phase": "pool",
+          "node": "v22.23.5",
+          "platform": "linux x64",
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+          "logicalCores": 4,
+          "chunks": 1000,
+          "workers": 3,
+          "readyMs": 302,
+          "passesChunksPerSecond": [117.7, 117.5, 110.7],
+          "chunksPerSecond": 117.5,
+          "peakRssMiB": 724
+        },
+        {
+          "option": "onnxruntime-node",
+          "model": "bge-small",
+          "phase": "single",
+          "node": "v22.23.5",
+          "platform": "linux x64",
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+          "logicalCores": 4,
+          "chunks": 1000,
+          "loadMs": 307,
+          "chunksPerSecond": 19.6,
+          "seconds": 51.1,
+          "peakRssMiB": 302
+        },
+        {
+          "option": "onnxruntime-node",
+          "model": "bge-small",
+          "phase": "pool",
+          "node": "v22.23.5",
+          "platform": "linux x64",
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+          "logicalCores": 4,
+          "chunks": 1000,
+          "workers": 3,
+          "readyMs": 506,
+          "passesChunksPerSecond": [62.1, 62.2, 65.8],
+          "chunksPerSecond": 62.2,
+          "peakRssMiB": 749
+        }
+      ]
+    },
+    "onnxruntime-web": {
+      "option": "onnxruntime-web",
+      "machine": {
+        "platform": "linux",
+        "arch": "x64",
+        "release": "6.18.44-fc-v4990",
+        "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "logicalCores": 4
+      },
+      "node": "v22.23.5",
+      "install": {
+        "seconds": 1.9,
+        "nodeModulesMiB": 150.7,
+        "packages": 12,
+        "hostsRequested": {},
+        "installScripts": [
+          {
+            "package": "protobufjs@7.6.6",
+            "script": "postinstall",
+            "command": "node scripts/postinstall"
+          }
+        ],
+        "nativeAddons": [],
+        "gpuFiles": [],
+        "sharpPresent": false,
+        "largestFiles": [
+          {
+            "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm",
+            "mib": 28.2
+          },
+          {
+            "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm",
+            "mib": 27.4
+          },
+          {
+            "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.jspi.wasm",
+            "mib": 17.1
+          },
+          {
+            "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.wasm",
+            "mib": 14.2
+          },
+          {
+            "file": "onnxruntime-web/dist/ort.all.js",
+            "mib": 5.8
+          },
+          {
+            "file": "onnxruntime-web/dist/ort.all.mjs",
+            "mib": 5.7
+          },
+          {
+            "file": "onnxruntime-web/dist/ort.webgl.js",
+            "mib": 3.4
+          },
+          {
+            "file": "onnxruntime-web/dist/ort.webgl.mjs",
+            "mib": 3.4
+          }
+        ]
+      },
+      "bench": [
+        {
+          "option": "onnxruntime-web",
+          "model": "minilm",
+          "phase": "single",
+          "node": "v22.23.5",
+          "platform": "linux x64",
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+          "logicalCores": 4,
+          "chunks": 1000,
+          "loadMs": 359,
+          "chunksPerSecond": 9.6,
+          "seconds": 104,
+          "peakRssMiB": 423
+        },
+        {
+          "option": "onnxruntime-web",
+          "model": "minilm",
+          "phase": "pool",
+          "node": "v22.23.5",
+          "platform": "linux x64",
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+          "logicalCores": 4,
+          "chunks": 1000,
+          "workers": 3,
+          "readyMs": 752,
+          "passesChunksPerSecond": [25.2, 30.1, 28.8],
+          "chunksPerSecond": 28.8,
+          "peakRssMiB": 846
+        },
+        {
+          "option": "onnxruntime-web",
+          "model": "bge-small",
+          "phase": "single",
+          "node": "v22.23.5",
+          "platform": "linux x64",
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+          "logicalCores": 4,
+          "chunks": 1000,
+          "loadMs": 474,
+          "chunksPerSecond": 5.2,
+          "seconds": 190.8,
+          "peakRssMiB": 496
+        },
+        {
+          "option": "onnxruntime-web",
+          "model": "bge-small",
+          "phase": "pool",
+          "node": "v22.23.5",
+          "platform": "linux x64",
+          "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+          "logicalCores": 4,
+          "chunks": 1000,
+          "workers": 3,
+          "readyMs": 790,
+          "passesChunksPerSecond": [14.9, 14.5, 12.8],
+          "chunksPerSecond": 14.5,
+          "peakRssMiB": 863
+        }
+      ]
+    }
+  },
+  "compare": {
+    "onnxruntime-node": {
+      "minilm single": {
+        "chunks": 1000,
+        "cosineMean": 0.99996,
+        "cosineMin": 0.990033,
+        "cosineBelow0999": 8,
+        "tokenIdsIdentical": 999,
+        "tokenIdsChecked": 1000
+      },
+      "minilm pool": {
+        "chunks": 1000,
+        "cosineMean": 0.99996,
+        "cosineMin": 0.990033,
+        "cosineBelow0999": 8
+      },
+      "bge-small single": {
+        "chunks": 1000,
+        "cosineMean": 0.99998,
+        "cosineMin": 0.992135,
+        "cosineBelow0999": 8,
+        "tokenIdsIdentical": 999,
+        "tokenIdsChecked": 1000
+      },
+      "bge-small pool": {
+        "chunks": 1000,
+        "cosineMean": 0.99998,
+        "cosineMin": 0.992135,
+        "cosineBelow0999": 8
+      }
+    },
+    "onnxruntime-web": {
+      "minilm single": {
+        "chunks": 1000,
+        "cosineMean": 0.99769,
+        "cosineMin": 0.988565,
+        "cosineBelow0999": 913,
+        "tokenIdsIdentical": 999,
+        "tokenIdsChecked": 1000
+      },
+      "minilm pool": {
+        "chunks": 1000,
+        "cosineMean": 0.99769,
+        "cosineMin": 0.988565,
+        "cosineBelow0999": 913
+      },
+      "bge-small single": {
+        "chunks": 1000,
+        "cosineMean": 0.997742,
+        "cosineMin": 0.991848,
+        "cosineBelow0999": 993,
+        "tokenIdsIdentical": 999,
+        "tokenIdsChecked": 1000
+      },
+      "bge-small pool": {
+        "chunks": 1000,
+        "cosineMean": 0.997742,
+        "cosineMin": 0.991848,
+        "cosineBelow0999": 993
+      }
+    }
+  },
+  "offline": {
+    "node 22.23.5": {
+      "node": "v22.23.5",
+      "options": {
+        "transformers": {
+          "single": "ok",
+          "pool": "ok"
+        },
+        "onnxruntime-node": {
+          "single": "ok",
+          "pool": "ok"
+        },
+        "onnxruntime-web": {
+          "single": "ok",
+          "pool": "ok"
+        }
+      }
+    },
+    "node 24.22.3": {
+      "node": "v24.22.3",
+      "options": {
+        "transformers": {
+          "single": "ok",
+          "pool": "ok"
+        },
+        "onnxruntime-node": {
+          "single": "ok",
+          "pool": "ok"
+        },
+        "onnxruntime-web": {
+          "single": "ok",
+          "pool": "ok"
+        }
+      }
+    }
+  },
+  "installWithColdNpmCache": {
+    "onnxruntime-web": {
+      "seconds": 3.4,
+      "nodeModulesMiB": 150.7,
+      "packages": 12,
+      "hostsRequested": {
+        "registry.npmjs.org": 39
+      },
+      "installScripts": [
+        {
+          "package": "protobufjs@7.6.6",
+          "script": "postinstall",
+          "command": "node scripts/postinstall"
+        }
+      ],
+      "nativeAddons": [],
+      "gpuFiles": [],
+      "sharpPresent": false,
+      "largestFiles": [
+        {
+          "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm",
+          "mib": 28.2
+        },
+        {
+          "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm",
+          "mib": 27.4
+        },
+        {
+          "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.jspi.wasm",
+          "mib": 17.1
+        },
+        {
+          "file": "onnxruntime-web/dist/ort-wasm-simd-threaded.wasm",
+          "mib": 14.2
+        },
+        {
+          "file": "onnxruntime-web/dist/ort.all.js",
+          "mib": 5.8
+        },
+        {
+          "file": "onnxruntime-web/dist/ort.all.mjs",
+          "mib": 5.7
+        },
+        {
+          "file": "onnxruntime-web/dist/ort.webgl.js",
+          "mib": 3.4
+        },
+        {
+          "file": "onnxruntime-web/dist/ort.webgl.mjs",
+          "mib": 3.4
+        }
+      ]
+    }
+  }
+}
