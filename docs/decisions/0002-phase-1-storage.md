@@ -1,6 +1,6 @@
 # 0002: Phase 1 storage and keyword search
 
-> Update, Phase 2: the chunk size below was changed to about 30 to 50 words, because chunks of 150 to 200 words were far over the embedding model's 256-token limit. See [0003](0003-embeddings-and-evaluation.md).
+> Update, Phase 2: the chunk size below was changed to about 30 to 50 words, because chunks of 150 to 200 words were far over the embedding model's 256-token limit. See [0003](0003-embeddings-and-evaluation.md). Update, Phase 2b: it is now 45 to 72 words with at most 560 characters, chosen by measurement. See [0004](0004-embedding-runtime-and-chunks.md).
 
 ## Decision
 
