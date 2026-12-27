@@ -1,0 +1,6 @@
+[
+  { "label": "rrf-and-60", "words": "all", "k": 60 },
+  { "label": "rrf-and-20", "words": "all", "k": 20 },
+  { "label": "rrf-or-60", "words": "any", "k": 60 },
+  { "label": "rrf-or-20", "words": "any", "k": 20 }
+]

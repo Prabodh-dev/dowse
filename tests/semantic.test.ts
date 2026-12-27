@@ -359,14 +359,38 @@ describe('semantic search', () => {
     expect(hits.map((h) => h.path)).toEqual(['b/y.txt']);
   });
 
-  it('keyword search stays the default', async () => {
+  it('hybrid is the default when a model is installed and the index has vectors', async () => {
     sample();
     await run(['index', tree]);
-    const keyword = await run(['search', 'garage']);
-    const explicit = await run(['search', '--mode', 'keyword', 'garage']);
-    expect(keyword.stdout).toBe(explicit.stdout);
+    const implicit = await run(['search', 'garage']);
+    const explicit = await run(['search', '--mode', 'hybrid', 'garage']);
+    expect(implicit.stdout).toBe(explicit.stdout);
+    expect(implicit.stdout).toContain('Hybrid search');
+    const json = JSON.parse((await run(['search', '--json', 'garage'])).stdout) as {
+      mode: string;
+    }[];
+    expect(json[0]?.mode).toBe('hybrid');
+  });
+
+  it('the default is a silent keyword search when there is no model or no vectors', async () => {
+    sample();
+    await run(['index', tree, '--no-embed']);
+    const keyword = await run(['search', '--mode', 'keyword', 'garage']);
+    const implicit = await run(['search', 'garage']);
+    expect(implicit.stdout).toBe(keyword.stdout);
+    expect(implicit.stderr).toBe('');
     expect(keyword.stdout).toContain('[garage]');
-    const json = JSON.parse((await run(['search', '--json', 'garage'])).stdout) as object[];
+    const noModel = await dowse(['search', 'garage'], { home, embedders: fakeProvider([]) });
+    expect(noModel.stdout).toBe(keyword.stdout);
+    expect(noModel.stderr).toBe('');
+  });
+
+  it('keyword mode keeps its output and its JSON keys', async () => {
+    sample();
+    await run(['index', tree]);
+    const json = JSON.parse(
+      (await run(['search', '--mode', 'keyword', '--json', 'garage'])).stdout,
+    ) as object[];
     expect(Object.keys(json[0]!)).toEqual([
       'rank',
       'path',
