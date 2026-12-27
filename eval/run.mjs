@@ -10,7 +10,9 @@
 //
 // Every system answers every query with a ranked list of FILES (a file is ranked by its best
 // chunk). Systems: BM25 as dowse's keyword search runs it (every word must match), BM25 with
-// "any word" matching, MiniLM q8 and bge-small q8 through dowse's own embedding and search code.
+// "any word" matching, MiniLM q8 and bge-small q8 through dowse's own embedding and search code,
+// and the hybrid variants of eval/hybrid-variants.json (fixed in docs/decisions/0005 before any
+// result existed) with the default model, through dowse's own hybrid search code.
 // Queries and relevant files are fixed in eval/queries.json, which was committed before the
 // first run and is not changed afterwards.
 import { createHash } from 'node:crypto';
@@ -25,9 +27,11 @@ import { workerCount } from '../dist/embed/pool.js';
 import { defaultProvider } from '../dist/embed/provider.js';
 import { embedMissing, modelOf } from '../dist/embedding.js';
 import { DEFAULT_MAX_FILE_SIZE, indexRoot } from '../dist/indexer.js';
-import { MODEL_KEYS } from '../dist/model/manifest.js';
+import { DEFAULT_MODEL, MODEL_KEYS } from '../dist/model/manifest.js';
+import { groupByFile } from '../dist/search/group.js';
+import { hybridChunks } from '../dist/search/hybrid.js';
 import { buildFtsQuery } from '../dist/search/query.js';
-import { semanticSearch } from '../dist/search/semantic.js';
+import { SemanticSearcher } from '../dist/search/semantic.js';
 import { openStore } from '../dist/store/index.js';
 import { loadTokenCounter, parseChunkSettings } from './tokens.mjs';
 
@@ -54,6 +58,10 @@ if (!home) throw new Error('set DOWSE_HOME to the folder that holds the download
 const corpus = path.resolve(corpusArg);
 const queriesText = readFileSync(new URL('./queries.json', import.meta.url), 'utf8');
 const queries = JSON.parse(queriesText);
+const hybridVariants = JSON.parse(
+  readFileSync(new URL('./hybrid-variants.json', import.meta.url), 'utf8'),
+);
+const HYBRID_DEPTH = 50;
 const KS = [1, 5, 10];
 const FILE_DEPTH = 10;
 
@@ -119,12 +127,11 @@ function toFiles(hits, depth = FILE_DEPTH) {
 
 const words = (text) => [...new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])];
 
+// "Any word" uses the same query builder as the keyword leg of the hybrid search, so the hybrid
+// variants are compared with exactly the keyword system they are made of.
 const systems = {
-  'bm25-and': (q) => toFiles(store.search(buildFtsQuery(q), { limit: 500 })),
-  'bm25-or': (q) => {
-    const terms = words(q).map((w) => `"${w}"`);
-    return toFiles(store.search(terms.join(' OR '), { limit: 500 }));
-  },
+  'bm25-and': (q) => toFiles(store.search(buildFtsQuery(q, 'all'), { limit: 500 })),
+  'bm25-or': (q) => toFiles(store.search(buildFtsQuery(q, 'any'), { limit: 500 })),
 };
 
 const embedTimes = {};
@@ -151,13 +158,28 @@ for (const key of modelKeys) {
 
   const embedder = await provider.open(key, { workers: 0 });
   const results = [];
+  const hybridRuns =
+    key === DEFAULT_MODEL ? Object.fromEntries(hybridVariants.map((v) => [v.label, []])) : null;
   for (const q of queries) {
-    const hits = await semanticSearch(store, embedder, q.query, { limit: 300 });
-    results.push(toFiles(hits));
+    const searcher = await SemanticSearcher.open(store, embedder, q.query);
+    results.push(toFiles(searcher.search(300)));
+    if (hybridRuns) {
+      for (const v of hybridVariants) {
+        const fused = hybridChunks(store, searcher, q.query, {
+          k: v.k,
+          words: v.words,
+          depth: HYBRID_DEPTH,
+        });
+        hybridRuns[v.label].push(toFiles(groupByFile(fused)));
+      }
+    }
   }
   await embedder.close();
   semanticRuns[key] = results;
   systems[`${key}-q8`] = (_q, index) => semanticRuns[key][index];
+  for (const [name, runs] of Object.entries(hybridRuns ?? {})) {
+    systems[`${name}-${key}`] = (_q, index) => runs[index];
+  }
 }
 
 // ---- score
@@ -210,6 +232,10 @@ const pairs = [
   ['minilm-q8', 'bm25-or'],
   ['bge-small-q8', 'bm25-or'],
   ['minilm-q8', 'bm25-and'],
+  // Every hybrid variant against the three systems it could be asked to beat.
+  ...hybridVariants.flatMap((v) =>
+    ['minilm-q8', 'bm25-and', 'bm25-or'].map((other) => [`${v.label}-${DEFAULT_MODEL}`, other]),
+  ),
 ].filter(([a, b]) => perSystem[a] && perSystem[b]);
 const differences = {};
 for (const [a, b] of pairs) {
@@ -296,6 +322,7 @@ const output = {
     files,
     chunks: store.stats().chunks,
   },
+  hybrid: { variants: hybridVariants, candidateDepth: HYBRID_DEPTH, model: DEFAULT_MODEL },
   queries: {
     count: queries.length,
     sha256: createHash('sha256').update(queriesText).digest('hex'),

@@ -6,6 +6,7 @@
 // chunks the script builds an index with SYNTHETIC unit vectors (random, seeded) and synthetic
 // text, then measures:
 //   wall   : the real command, `node dist/cli.js search --mode semantic ...`, start to exit
+//   byMode : the same query with --mode keyword, semantic and hybrid, start to exit
 //   phases : the same steps run by hand in a fresh child process, each timed
 // The query is embedded by the real model. Run `pnpm build` first.
 import { spawnSync } from 'node:child_process';
@@ -175,9 +176,25 @@ for (const size of sizes) {
     phaseRuns.push(JSON.parse(phases.stdout.trim().split('\n').at(-1)));
   }
   const keys = Object.keys(phaseRuns[0]);
+  // The same query in each mode, a fresh process every time. The words come from the synthetic
+  // text, so the keyword search has real work to do.
+  const byMode = {};
+  for (const mode of ['keyword', 'semantic', 'hybrid']) {
+    const args = [path.join(root, 'dist', 'cli.js'), 'search', '--mode', mode, 'word12 word345'];
+    spawnSync(process.execPath, args, { env }); // unmeasured, to warm the file cache
+    const times = [];
+    for (let r = 0; r < runs; r++) {
+      const start = performance.now();
+      const res = spawnSync(process.execPath, args, { env, encoding: 'utf8' });
+      times.push(performance.now() - start);
+      if (res.status !== 0) throw new Error(`${mode} search failed: ${res.stderr}`);
+    }
+    byMode[mode] = { median: Math.round(median(times)), all: times.map(Math.round) };
+  }
   results.push({
     chunks: size,
     runs,
+    wallMsByMode: byMode,
     wallMsMedian: Math.round(median(wall)),
     wallMsAll: wall.map(Math.round),
     phaseMsMedian: Object.fromEntries(

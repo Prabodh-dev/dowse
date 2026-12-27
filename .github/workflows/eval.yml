@@ -1,7 +1,8 @@
 name: Eval
 
-# Informational. Measures retrieval quality (BM25 against the two embedding models) on the corpus
-# and queries in eval/, and the cost of a one-shot semantic search. Uploads the raw results.
+# Informational. Measures retrieval quality (BM25 against the two embedding models and the hybrid
+# variants of eval/hybrid-variants.json with the default model) on the corpus and queries in
+# eval/, and the cost of one search in a fresh process in each mode. Uploads the raw results.
 # On a pull request only the selected chunk setting runs (w45c, the one in src/chunk/lines.ts).
 # A manual run (workflow_dispatch) runs every setting in eval/variants.json, or the labels given.
 on:
@@ -16,6 +17,7 @@ on:
     paths:
       - 'eval/**'
       - 'src/chunk/**'
+      - 'src/search/**'
       - '.github/workflows/eval.yml'
 
 permissions:
@@ -61,7 +63,7 @@ jobs:
         run: |
           mkdir -p "$RESULTS"
           node eval/run-variants.mjs "$CORPUS" "$RESULTS" "$VARIANTS"
-      - name: Cost of one semantic search in a fresh process
+      - name: Cost of one search in a fresh process, per mode
         run: node eval/cold-start.mjs "$DOWSE_HOME" 7 > "$RESULTS/cold-start.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
