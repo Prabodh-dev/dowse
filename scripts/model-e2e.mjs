@@ -27,7 +27,10 @@ function dowse(args, { offline = false } = {}) {
   const env = { ...process.env, DOWSE_HOME: home };
   if (offline) {
     const preload = path.join(root, 'scripts', 'block-network.cjs').replaceAll('\\', '/');
-    env.NODE_OPTIONS = `${process.env.NODE_OPTIONS ?? ''} --require=${preload}`.trim();
+    // --disable-warning=UNDICI-EHPA hides only the "EnvHttpProxyAgent is experimental" notice that
+    // NODE_USE_ENV_PROXY causes on every command. Every other warning and error still prints.
+    env.NODE_OPTIONS =
+      `${process.env.NODE_OPTIONS ?? ''} --require=${preload} --disable-warning=UNDICI-EHPA`.trim();
     // A second, independent barrier: nothing may be reachable through these either.
     for (const name of ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'http_proxy', 'https_proxy']) {
       env[name] = 'http://127.0.0.1:9';
@@ -84,11 +87,22 @@ try {
   // Offline from here on.
   expect(dowse(['index', notes], { offline: true }), 0, /embedded 4 chunks/, 'index');
   expect(
-    dowse(['search', 'automobile', '--limit', '3'], { offline: true }),
+    dowse(['search', '--mode', 'keyword', 'automobile', '--limit', '3'], { offline: true }),
     0,
     /No results/,
     'keyword search finds nothing',
   );
+  // The default mode is hybrid when a model is installed and the chunks have vectors. The semantic
+  // half finds the car note for the word that no note contains.
+  const plain = dowse(['search', 'automobile', '--limit', '3'], { offline: true });
+  expect(
+    plain,
+    0,
+    /^Hybrid search \(keyword and meaning, model minilm/,
+    'default search is hybrid',
+  );
+  if (!/^1\. car\.md:/m.test(plain.stdout))
+    fail('the default (hybrid) search did not put car.md first');
   const semantic = dowse(
     [
       'search',
