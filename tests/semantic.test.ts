@@ -359,7 +359,7 @@ describe('semantic search', () => {
     expect(hits.map((h) => h.path)).toEqual(['b/y.txt']);
   });
 
-  it('keyword search is unchanged and stays the default', async () => {
+  it('keyword search stays the default', async () => {
     sample();
     await run(['index', tree]);
     const keyword = await run(['search', 'garage']);
@@ -376,6 +376,7 @@ describe('semantic search', () => {
       'endLine',
       'score',
       'snippet',
+      'mode',
     ]);
   });
 

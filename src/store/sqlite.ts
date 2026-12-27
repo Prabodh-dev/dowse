@@ -223,7 +223,7 @@ export class SqliteStore implements Store {
     const prefix = options.pathPrefix;
     const scope = prefix === undefined ? '' : 'AND substr(f.abs_path, 1, ?) = ?';
     const sql = `
-      SELECT r.path AS root_path, f.rel_path, f.abs_path, c.start_line, c.end_line,
+      SELECT c.id AS chunk_id, r.path AS root_path, f.rel_path, f.abs_path, c.start_line, c.end_line,
              bm25(chunks_fts) AS rank,
              snippet(chunks_fts, 0, char(1), char(2), '…', 16) AS snippet
       FROM chunks_fts
@@ -237,6 +237,7 @@ export class SqliteStore implements Store {
     if (prefix !== undefined) params.push(prefix.length, prefix);
     params.push(options.limit);
     let rows: {
+      chunk_id: number;
       root_path: string;
       rel_path: string;
       abs_path: string;
@@ -252,6 +253,7 @@ export class SqliteStore implements Store {
       throw new CliError(`the search could not be run (${message})`);
     }
     return rows.map((r) => ({
+      chunkId: r.chunk_id,
       rootPath: r.root_path,
       relPath: r.rel_path,
       absPath: r.abs_path,
