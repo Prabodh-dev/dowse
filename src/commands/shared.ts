@@ -1,7 +1,8 @@
 import { parseArgs, type ParseArgsConfig } from 'node:util';
 import type { Context } from '../context.js';
 import { DB_FILE_NAME, dataDir } from '../paths.js';
-import { UsageError } from '../errors.js';
+import { CliError, UsageError } from '../errors.js';
+import { runningWatcher } from '../watch/lock.js';
 import path from 'node:path';
 import { defaultProvider } from '../embed/provider.js';
 import type { EmbedderProvider } from '../embed/types.js';
@@ -40,4 +41,19 @@ export function formatBytes(bytes: number): string {
 
 export function providerFor(ctx: Context): EmbedderProvider {
   return ctx.embedders ?? defaultProvider(homeFor(ctx));
+}
+
+/**
+ * `dowse index` and `dowse forget` change the index, and so does a running watcher. Two writers
+ * would also embed the same chunks twice and could remove chunks the other is embedding, so
+ * these commands refuse to run next to a watcher instead of waiting for it.
+ */
+export function assertNoWatcher(ctx: Context, what: string): void {
+  const watcher = runningWatcher(homeFor(ctx));
+  if (!watcher) return;
+  throw new CliError(
+    `a watcher is running (process ${watcher.pid}) and keeps the index current, so dowse ${what} cannot run now. ` +
+      `Stop the watcher first (Ctrl+C in its terminal), run the command, and start 'dowse watch' again. ` +
+      `It is watching: ${watcher.folders.join(', ') || 'no folders'}`,
+  );
 }

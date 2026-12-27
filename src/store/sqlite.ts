@@ -121,9 +121,37 @@ export class SqliteStore implements Store {
   }
 
   listFiles(rootId: number): FileRecord[] {
-    const rows = this.db
-      .prepare('SELECT id, rel_path, size, mtime_ms, hash FROM files WHERE root_id = ?')
-      .all(rootId) as {
+    return this.fileRows(
+      'SELECT id, rel_path, size, mtime_ms, hash FROM files WHERE root_id = ?',
+      rootId,
+    );
+  }
+
+  findFile(rootId: number, relPath: string): FileRecord | undefined {
+    return this.fileRows(
+      'SELECT id, rel_path, size, mtime_ms, hash FROM files WHERE root_id = ? AND rel_path = ?',
+      rootId,
+      relPath,
+    )[0];
+  }
+
+  listFilesUnder(rootId: number, relPath: string): FileRecord[] {
+    if (relPath === '') return this.listFiles(rootId);
+    // A range over the (root_id, rel_path) index instead of LIKE: % and _ in a file name mean
+    // nothing special, and one folder does not read every row. "/" is followed by "0" in ASCII,
+    // so "a/" up to (not including) "a0" is exactly the paths below "a".
+    return this.fileRows(
+      `SELECT id, rel_path, size, mtime_ms, hash FROM files
+       WHERE root_id = ? AND (rel_path = ? OR (rel_path >= ? AND rel_path < ?))`,
+      rootId,
+      relPath,
+      `${relPath}/`,
+      `${relPath}0`,
+    );
+  }
+
+  private fileRows(sql: string, ...params: (string | number)[]): FileRecord[] {
+    const rows = this.db.prepare(sql).all(...params) as {
       id: number;
       rel_path: string;
       size: number;
@@ -359,6 +387,12 @@ export class SqliteStore implements Store {
   }
 
   loadVectors(model: IndexModel, pathPrefix?: string): VectorBlock {
+    // One read transaction: the count and the rows must come from the same moment, even while
+    // another process (the watcher) is writing.
+    return this.db.transaction(() => this.readVectors(model, pathPrefix))();
+  }
+
+  private readVectors(model: IndexModel, pathPrefix?: string): VectorBlock {
     const scope = pathPrefix === undefined ? '' : 'AND substr(f.abs_path, 1, ?) = ?';
     const join =
       pathPrefix === undefined

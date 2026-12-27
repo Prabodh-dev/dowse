@@ -1,0 +1,102 @@
+{
+  "machine": {
+    "platform": "linux",
+    "release": "6.18.44-fc-v5796",
+    "node": "v22.23.5",
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "logicalCores": 4
+  },
+  "vectors": "synthetic random unit vectors; query embedded by the real minilm q8 model",
+  "results": [
+    {
+      "chunks": 1000,
+      "runs": 7,
+      "wallMsByMode": {
+        "keyword": {
+          "median": 64,
+          "all": [63, 66, 64, 64, 62, 63, 64]
+        },
+        "semantic": {
+          "median": 288,
+          "all": [289, 285, 286, 288, 288, 289, 304]
+        },
+        "hybrid": {
+          "median": 291,
+          "all": [285, 291, 281, 286, 293, 293, 301]
+        }
+      },
+      "wallMsMedian": 293,
+      "wallMsAll": [289, 285, 291, 304, 293, 299, 315],
+      "phaseMsMedian": {
+        "processStart": 33.7,
+        "importModules": 1.7,
+        "modelLoad": 173.2,
+        "queryEmbedding": 6.6,
+        "readVectors": 9.3,
+        "scan": 5.9,
+        "output": 0.4,
+        "total": 231
+      }
+    },
+    {
+      "chunks": 10000,
+      "runs": 7,
+      "wallMsByMode": {
+        "keyword": {
+          "median": 63,
+          "all": [63, 66, 62, 63, 62, 64, 62]
+        },
+        "semantic": {
+          "median": 334,
+          "all": [346, 339, 329, 325, 334, 332, 334]
+        },
+        "hybrid": {
+          "median": 331,
+          "all": [339, 336, 331, 335, 331, 324, 331]
+        }
+      },
+      "wallMsMedian": 333,
+      "wallMsAll": [333, 323, 329, 340, 353, 347, 321],
+      "phaseMsMedian": {
+        "processStart": 34.9,
+        "importModules": 1.7,
+        "modelLoad": 177.1,
+        "queryEmbedding": 6.6,
+        "readVectors": 46.5,
+        "scan": 11.6,
+        "output": 0.5,
+        "total": 284.9
+      }
+    },
+    {
+      "chunks": 50000,
+      "runs": 7,
+      "wallMsByMode": {
+        "keyword": {
+          "median": 66,
+          "all": [66, 66, 67, 68, 64, 64, 65]
+        },
+        "semantic": {
+          "median": 521,
+          "all": [476, 520, 540, 521, 584, 536, 489]
+        },
+        "hybrid": {
+          "median": 481,
+          "all": [491, 491, 485, 479, 481, 480, 481]
+        }
+      },
+      "wallMsMedian": 480,
+      "wallMsAll": [481, 474, 485, 475, 488, 480, 480],
+      "phaseMsMedian": {
+        "processStart": 35,
+        "importModules": 1.7,
+        "modelLoad": 173.3,
+        "queryEmbedding": 6.5,
+        "readVectors": 180.6,
+        "scan": 29.3,
+        "output": 0.6,
+        "total": 428.9
+      }
+    }
+  ]
+}

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { CliError, UsageError } from '../errors.js';
 import { openStore } from '../store/index.js';
 import type { Context } from '../context.js';
-import { dbPathFor, parse } from './shared.js';
+import { assertNoWatcher, dbPathFor, parse } from './shared.js';
 import { statSync } from 'node:fs';
 
 export const FORGET_USAGE = 'dowse forget <folder> | dowse forget --all [--yes]';
@@ -15,6 +15,7 @@ export async function runForget(args: string[], ctx: Context): Promise<number> {
   const all = values.all === true;
   if (all === positionals.length > 0) throw new UsageError(`usage: ${FORGET_USAGE}`);
   if (values.yes === true && !all) throw new UsageError('--yes only goes with --all');
+  assertNoWatcher(ctx, 'forget');
 
   const dbPath = dbPathFor(ctx);
   try {
