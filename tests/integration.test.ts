@@ -152,6 +152,7 @@ describe('dowse index and search', () => {
       'endLine',
       'score',
       'snippet',
+      'mode',
     ]);
     expect(hit).toMatchObject({ rank: 1, path: 'docs/notes.md', root: tree });
     expect(hit?.absolutePath).toBe(path.join(tree, 'docs', 'notes.md'));

@@ -43,6 +43,7 @@ export interface SearchOptions {
 }
 
 export interface SearchHit {
+  chunkId: number;
   rootPath: string;
   relPath: string;
   absPath: string;
