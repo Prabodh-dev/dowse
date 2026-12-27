@@ -251,3 +251,63 @@ describe('SqliteStore', () => {
     again.close();
   });
 });
+
+describe('looking up files by path', () => {
+  it('findFile returns the exact file only', () => {
+    const { store } = newStore();
+    const rootId = addFile(store, '/r', 'a/b.txt', ['x']);
+    expect(store.findFile(rootId, 'a/b.txt')?.relPath).toBe('a/b.txt');
+    expect(store.findFile(rootId, 'a')).toBeUndefined();
+    expect(store.findFile(rootId, 'a/b.tx')).toBeUndefined();
+    store.close();
+  });
+
+  it('listFilesUnder returns the path itself and what is below it, nothing else', () => {
+    const { store } = newStore();
+    let rootId = 0;
+    for (const rel of [
+      'a',
+      'a/b.txt',
+      'a/c/d.txt',
+      'a0',
+      'a0/x.txt',
+      'ab/y.txt',
+      'a b',
+      'a%/z',
+      'a_/z',
+    ]) {
+      rootId = addFile(store, '/r', rel, ['x']);
+    }
+    const under = (rel: string) =>
+      store
+        .listFilesUnder(rootId, rel)
+        .map((f) => f.relPath)
+        .sort();
+    expect(under('a')).toEqual(['a', 'a/b.txt', 'a/c/d.txt']);
+    expect(under('a/c')).toEqual(['a/c/d.txt']);
+    expect(under('a%')).toEqual(['a%/z']); // % and _ are not wildcards
+    expect(under('a_')).toEqual(['a_/z']);
+    expect(under('missing')).toEqual([]);
+    expect(under('')).toHaveLength(9);
+    store.close();
+  });
+
+  it('keeps the files of different roots apart', () => {
+    const { store } = newStore();
+    const one = addFile(store, '/one', 'a/x.txt', ['x']);
+    const two = addFile(store, '/two', 'a/x.txt', ['x']);
+    expect(store.listFilesUnder(one, 'a')).toHaveLength(1);
+    expect(store.listFilesUnder(two, 'a')).toHaveLength(1);
+    expect(store.listFilesUnder(one, 'a')[0]?.id).not.toBe(store.listFilesUnder(two, 'a')[0]?.id);
+    store.close();
+  });
+
+  it('searches report the id of the chunk they found', () => {
+    const { store } = newStore();
+    addFile(store, '/r', 'f.txt', ['alpha', 'bravo']);
+    const [hit] = hits(store, 'bravo');
+    expect(hit?.chunkId).toBeGreaterThan(0);
+    expect(store.chunkHits([hit!.chunkId])[0]?.text).toBe('bravo');
+    store.close();
+  });
+});
