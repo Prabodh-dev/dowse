@@ -229,7 +229,7 @@ try {
   /** Like dowse(), but returns the exit code and output instead of throwing. */
   const dowseStatus = (...args) =>
     spawnSync(`"${bin}" ${args.join(' ')}`, { cwd: work, env, encoding: 'utf8', shell: true });
-  const search = (word) => JSON.parse(dowse('search', word, '--json'));
+  const search = (word) => JSON.parse(dowse('search', '--mode', 'keyword', word, '--json'));
 
   const version = dowse('--version').trim();
   check(
