@@ -175,7 +175,7 @@ What this does and does not show, stated plainly:
 - The gain over keyword search is large (0.2348 to 0.6755 over all queries, and from 0 to 0.47 on paraphrase queries). Against the best single system, the gain is that one mode does both jobs, and a query with exact words puts the passage that has them first (`keyword #1, semantic #1` in the output).
 - The any-word variants are, on these queries, slightly better on lexical queries (MRR 0.8674 and 0.8753 against 0.8624) and worse over all queries (0.6357 and 0.6479), and none of those differences is outside its interval. They stay available only as evaluated variants.
 - `rrf-and-60` and `rrf-and-20` give identical results: with a short keyword list the choice of k does not change the order.
-- Only `minilm` was run locally. The `Eval` workflow runs the variants for both models on pull requests that touch the search code (one chunk setting), and its output is the first measurement for `bge-small`. The default is chosen from `minilm` alone, as the rule says.
+- Only `minilm` was run, locally and in the `Eval` workflow: the hybrid variants use the default model, as the rule says. Hybrid with `bge-small` was not measured anywhere. The `Eval` workflow repeats the measurement on the CI machines (pull requests that touch the search code run one chunk setting).
 - These are 126 queries over one corpus, and every interval above is wide (roughly plus or minus 0.07 on all queries). A difference smaller than that cannot be seen.
 
 ### Cost of one search in a fresh process
@@ -195,7 +195,7 @@ Hybrid costs what semantic costs, because loading the model and reading the vect
 - **Windows, macOS and Node 24 were not run locally.** The first real checks are the `Check` jobs (which include the real-file-system tests) and the `Compat (node 24, ubuntu-latest)` job for the code; the `Watch e2e` jobs for the real program on Windows and macOS. Recursive `fs.watch` is implemented differently on each system (inotify through Node's own folder walk on Linux, ReadDirectoryChangesW on Windows, FSEvents on macOS). Behaviours such as the exact events of a rename, delivery delay and the name casing are why events are only hints. Nothing in the design depends on them, but it has only been seen working on Linux.
 - **Linux inotify limits** (`fs.inotify.max_user_watches`) were not tested. A recursive watch on a very large tree can run out; the watcher reports the error and falls back to full passes, but does not keep a watch on the folders it could not cover.
 - **Network and removable file systems** (NFS, SMB, FUSE, a USB drive) were not tested. Events on them are often not delivered at all; `--rescan-every` is the remedy.
-- **Hybrid with `bge-small`** was not run locally (see above).
+- **Hybrid with `bge-small`** was not measured (see above).
 - **The cost table** is Linux only, with random vectors.
 - **Memory use** of a long-running watcher was not measured over days. The model is released after 60 s idle.
 - **A change made to a file in the instant between the check and the read** is picked up by the next hint for that file (the file's mtime has changed again) but a writer that changes a file without changing its size or mtime stamp inside the timestamp resolution would be missed by any size and mtime check. That limit is the same as for `dowse index`.
