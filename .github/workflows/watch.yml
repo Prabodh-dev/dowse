@@ -1,0 +1,48 @@
+name: Watch
+
+# Informational. Starts the real `dowse watch` program on a temporary folder on each system,
+# changes files in it, and checks through `dowse search` (another process) that the index follows,
+# that secret and ignored files never appear, and that stopping it leaves a healthy database.
+# It also runs on pull requests that touch the watcher, because a workflow that only has
+# workflow_dispatch does not show up before it is on the default branch.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/watch/**'
+      - 'src/commands/watch.ts'
+      - 'src/crawl/**'
+      - 'src/indexer.ts'
+      - 'scripts/watch-e2e.mjs'
+      - '.github/workflows/watch.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watch-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Watch e2e (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      # SIGINT on Linux and macOS. Windows cannot send SIGINT to a child process, so the program
+      # is asked to stop through a file there (see the comment at the top of the script).
+      - name: Real dowse watch on a real folder
+        shell: bash
+        run: node scripts/watch-e2e.mjs
