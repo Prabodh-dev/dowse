@@ -1,9 +1,10 @@
 import { lstat, readdir, realpath } from 'node:fs/promises';
 import path from 'node:path';
+import { classifyEntry, type Rules, type WalkSkipReason } from './classify.js';
 import { createDefaultFilter } from './defaults.js';
 import { IgnoreStack } from './ignoreStack.js';
 
-export type WalkSkipReason = 'symlink' | 'tooLarge' | 'unreadable' | 'unsupported';
+export type { WalkSkipReason };
 
 export type WalkEvent =
   | { kind: 'file'; absPath: string; relPath: string; size: number; mtimeMs: number }
@@ -15,6 +16,11 @@ export interface WalkOptions {
   maxFileSize: number;
   /** Absolute paths that are never entered (dowse's own data folder). */
   excludeAbs?: readonly string[];
+  /**
+   * Walk only one folder of the root. `relDir` is its path below the root, and `parentStack` the
+   * ignore stack of the folder that contains it (see decidePath in decide.ts).
+   */
+  start?: { relDir: string; parentStack: IgnoreStack };
 }
 
 /**
@@ -26,8 +32,11 @@ export interface WalkOptions {
  * through Windows junctions. Unreadable folders and files are reported, not fatal.
  */
 export async function* walk(options: WalkOptions): AsyncGenerator<WalkEvent> {
-  const isDefaultIgnored = createDefaultFilter();
-  const excluded = new Set((options.excludeAbs ?? []).map((p) => path.resolve(p)));
+  const rules: Rules = {
+    isDefaultIgnored: createDefaultFilter(),
+    excluded: new Set((options.excludeAbs ?? []).map((p) => path.resolve(p))),
+    maxFileSize: options.maxFileSize,
+  };
   const visited = new Set<string>();
 
   async function* visit(
@@ -58,7 +67,7 @@ export async function* walk(options: WalkOptions): AsyncGenerator<WalkEvent> {
     for (const name of names) {
       const absPath = path.join(absDir, name);
       const relPath = relDir === '' ? name : `${relDir}/${name}`;
-      if (excluded.has(absPath)) continue;
+      if (rules.excluded.has(absPath)) continue;
 
       let st;
       try {
@@ -67,25 +76,37 @@ export async function* walk(options: WalkOptions): AsyncGenerator<WalkEvent> {
         yield { kind: 'skip', reason: 'unreadable', relPath };
         continue;
       }
-      const isDir = st.isDirectory();
-      if (isDefaultIgnored(relPath, isDir) || stack.isIgnored(relPath, isDir)) continue;
-
-      if (st.isSymbolicLink()) {
-        yield { kind: 'skip', reason: 'symlink', relPath };
-      } else if (isDir) {
-        yield* visit(absPath, relPath, stack);
-      } else if (st.isFile()) {
-        if (st.size > options.maxFileSize) {
-          yield { kind: 'skip', reason: 'tooLarge', relPath };
-        } else {
-          yield { kind: 'file', absPath, relPath, size: st.size, mtimeMs: st.mtimeMs };
-        }
-      } else {
-        // Sockets, pipes, devices.
-        yield { kind: 'skip', reason: 'unsupported', relPath };
+      const decision = classifyEntry(rules, absPath, relPath, st, stack);
+      switch (decision.kind) {
+        case 'ignored':
+          break;
+        case 'skip':
+          yield { kind: 'skip', reason: decision.reason, relPath };
+          break;
+        case 'dir':
+          yield* visit(absPath, relPath, stack);
+          break;
+        case 'file':
+          yield {
+            kind: 'file',
+            absPath,
+            relPath,
+            size: decision.size,
+            mtimeMs: decision.mtimeMs,
+          };
+          break;
       }
     }
   }
 
-  yield* visit(options.root, '', IgnoreStack.empty());
+  const start = options.start;
+  if (start && start.relDir !== '') {
+    yield* visit(
+      path.join(options.root, ...start.relDir.split('/')),
+      start.relDir,
+      start.parentStack,
+    );
+  } else {
+    yield* visit(options.root, '', IgnoreStack.empty());
+  }
 }

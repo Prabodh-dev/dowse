@@ -1,5 +1,7 @@
 import type { EmbedderProvider } from './embed/types.js';
 import type { ModelManifest } from './model/manifest.js';
+import type { Clock } from './watch/clock.js';
+import type { WatchSource } from './watch/source.js';
 
 export interface Output {
   write(text: string): unknown;
@@ -21,6 +23,9 @@ export interface Context {
   signal?: AbortSignal;
   /** Replaces the real model loader. Tests use it to run without a model. */
   embedders?: EmbedderProvider;
+  /** Internal, for tests: where `dowse watch` gets file system hints, and its clock. */
+  watchSource?: WatchSource;
+  clock?: Clock;
   /** Internal, for tests: where models are downloaded from and what they are. Not a user option. */
   modelSource?: { baseUrl?: string; manifests?: Readonly<Record<string, ModelManifest>> };
 }

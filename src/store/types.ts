@@ -107,6 +107,10 @@ export interface Store {
   listRoots(): RootRecord[];
   markRootIndexed(rootId: number, at: number): void;
   listFiles(rootId: number): FileRecord[];
+  /** The file at exactly this path of the root, if it is indexed. */
+  findFile(rootId: number, relPath: string): FileRecord | undefined;
+  /** The indexed files at this path or below it (a path "a" covers "a" and "a/b.txt"). */
+  listFilesUnder(rootId: number, relPath: string): FileRecord[];
   /** Replaces the file's chunks (and the file row) in one transaction. */
   writeFile(file: FileWrite): void;
   /** Only updates size and mtime, used when the content hash did not change. */

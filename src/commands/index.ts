@@ -8,7 +8,7 @@ import type { Store } from '../store/types.js';
 import { DEFAULT_MAX_FILE_SIZE, indexRoot, resolveRoot, type IndexSummary } from '../indexer.js';
 import { openStore } from '../store/index.js';
 import type { Context } from '../context.js';
-import { dbPathFor, homeFor, parse, providerFor } from './shared.js';
+import { assertNoWatcher, dbPathFor, homeFor, parse, providerFor } from './shared.js';
 
 export const INDEX_USAGE =
   'dowse index [--max-file-size <size>] [--no-embed] [--model <name>] <folder>...';
@@ -57,7 +57,7 @@ export function describeSummary(s: IndexSummary): string[] {
  * An explicit --model wins. Otherwise the index keeps using the model it already has (it is
  * never switched silently), then the default model, then the only installed one.
  */
-function chooseModel(
+export function chooseModel(
   requested: string | undefined,
   store: Store,
   provider: EmbedderProvider,
@@ -82,10 +82,11 @@ function eta(done: number, total: number, rate: number): string {
 }
 
 /** Returns an exit code: 0, or 130 if Ctrl+C stopped the embedding. */
-async function embedStage(
+export async function embedStage(
   store: Store,
   ctx: Context,
   requested: string | undefined,
+  workerOverride?: number,
 ): Promise<number> {
   const provider = providerFor(ctx);
   const key = chooseModel(requested, store, provider);
@@ -109,7 +110,7 @@ async function embedStage(
 
   let embedder: Embedder | undefined;
   try {
-    const workers = workerCount(ctx.env);
+    const workers = workerOverride ?? workerCount(ctx.env);
     embedder = await provider.open(key, { workers });
     const model = modelOf(embedder);
     const previous = store.getIndexModel();
@@ -175,6 +176,7 @@ export async function runIndex(args: string[], ctx: Context): Promise<number> {
     throw new UsageError('--no-embed and --model cannot be used together');
   }
   if (positionals.length === 0) throw new UsageError(`usage: ${INDEX_USAGE}`);
+  assertNoWatcher(ctx, 'index');
   const maxFileSize =
     typeof values['max-file-size'] === 'string'
       ? parseSize(values['max-file-size'])
