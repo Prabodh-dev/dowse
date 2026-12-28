@@ -1,0 +1,352 @@
+{
+  "label": "linux-sandbox-node22",
+  "node": "22.23.5",
+  "platform": "linux",
+  "arch": "x64",
+  "runs": 5,
+  "candidates": {
+    "pdfjs-dist": {
+      "format": "pdf",
+      "install": {
+        "exitCode": 0,
+        "hosts": ["registry.npmjs.org"],
+        "packages": 3,
+        "installedBytes": 73681064,
+        "packagesWithInstallScripts": [],
+        "packagesWithBindingGyp": [],
+        "packagesWithNativeBinaries": ["@napi-rs/canvas-linux-x64-gnu"],
+        "licenses": {
+          "MIT": ["@napi-rs/canvas", "@napi-rs/canvas-linux-x64-gnu"],
+          "Apache-2.0": ["pdfjs-dist"]
+        },
+        "licensesNotAllowed": [],
+        "auditHighOrCritical": 0
+      },
+      "accuracy": 1,
+      "documents": {
+        "article.pdf": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": 2,
+          "extractMsMedian": 137.560314,
+          "importMsMedian": 91.821922,
+          "maxRssKbMedian": 107252
+        },
+        "long.pdf": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": 60,
+          "extractMsMedian": 222.25058,
+          "importMsMedian": 89.038085,
+          "maxRssKbMedian": 128320
+        },
+        "report.pdf": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": 1,
+          "extractMsMedian": 125.25407099999998,
+          "importMsMedian": 92.12201100000001,
+          "maxRssKbMedian": 107088
+        },
+        "scanned.pdf": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": 1,
+          "extractMsMedian": 103.615677,
+          "importMsMedian": 86.56879,
+          "maxRssKbMedian": 104260
+        }
+      },
+      "msPerPage": 3.7041763333333337,
+      "longPdfPeakRssMiB": 125.3125
+    },
+    "unpdf": {
+      "format": "pdf",
+      "install": {
+        "exitCode": 0,
+        "hosts": ["registry.npmjs.org"],
+        "packages": 1,
+        "installedBytes": 2543466,
+        "packagesWithInstallScripts": [],
+        "packagesWithBindingGyp": [],
+        "packagesWithNativeBinaries": [],
+        "licenses": {
+          "MIT": ["unpdf"]
+        },
+        "licensesNotAllowed": [],
+        "auditHighOrCritical": 0
+      },
+      "accuracy": 1,
+      "documents": {
+        "article.pdf": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": 2,
+          "extractMsMedian": 106.88103,
+          "importMsMedian": 3.350318999999999,
+          "maxRssKbMedian": 66148
+        },
+        "long.pdf": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": 60,
+          "extractMsMedian": 209.660414,
+          "importMsMedian": 3.4562579999999983,
+          "maxRssKbMedian": 77868
+        },
+        "report.pdf": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": 1,
+          "extractMsMedian": 99.86880599999999,
+          "importMsMedian": 3.5734920000000017,
+          "maxRssKbMedian": 65552
+        },
+        "scanned.pdf": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": 1,
+          "extractMsMedian": 82.92716100000001,
+          "importMsMedian": 3.260776,
+          "maxRssKbMedian": 59720
+        }
+      },
+      "msPerPage": 3.4943402333333333,
+      "longPdfPeakRssMiB": 76.04296875
+    },
+    "mammoth": {
+      "format": "docx",
+      "install": {
+        "exitCode": 0,
+        "hosts": ["registry.npmjs.org"],
+        "packages": 23,
+        "installedBytes": 5014293,
+        "packagesWithInstallScripts": [],
+        "packagesWithBindingGyp": [],
+        "packagesWithNativeBinaries": [],
+        "licenses": {
+          "MIT": "14 packages",
+          "PSF-2.0": ["argparse"],
+          "BSD-2-Clause": ["dingbat-to-unicode", "lop", "mammoth", "option"],
+          "BSD": ["duck"],
+          "ISC": ["inherits"],
+          "(MIT OR GPL-3.0-or-later)": ["jszip"],
+          "(MIT AND Zlib)": ["pako"]
+        },
+        "licensesNotAllowed": ["argparse@3.0.5: PSF-2.0", "pako@1.0.11: (MIT AND Zlib)"],
+        "auditHighOrCritical": 0
+      },
+      "accuracy": 0.9516129032258065,
+      "documents": {
+        "headings.docx": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": null,
+          "extractMsMedian": 42.702552999999995,
+          "importMsMedian": 69.93375099999999,
+          "maxRssKbMedian": 61940
+        },
+        "notes.docx": {
+          "score": 0.8064516129032258,
+          "missing": [
+            "tower",
+            "journal",
+            "by",
+            "fenwick",
+            "volunteers",
+            "kept by the fenwick volunteers"
+          ],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": null,
+          "extractMsMedian": 44.51533700000002,
+          "importMsMedian": 68.40991299999999,
+          "maxRssKbMedian": 61944
+        },
+        "table.docx": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": null,
+          "extractMsMedian": 49.139369,
+          "importMsMedian": 65.466061,
+          "maxRssKbMedian": 62396
+        },
+        "tracked.docx": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": null,
+          "extractMsMedian": 44.469325999999995,
+          "importMsMedian": 67.454022,
+          "maxRssKbMedian": 61888
+        }
+      },
+      "msPerPage": null,
+      "longPdfPeakRssMiB": null
+    },
+    "mammoth-raw": {
+      "format": "docx",
+      "install": {
+        "exitCode": 0,
+        "hosts": ["registry.npmjs.org"],
+        "packages": 23,
+        "installedBytes": 5014293,
+        "packagesWithInstallScripts": [],
+        "packagesWithBindingGyp": [],
+        "packagesWithNativeBinaries": [],
+        "licenses": {
+          "MIT": "14 packages",
+          "PSF-2.0": ["argparse"],
+          "BSD-2-Clause": ["dingbat-to-unicode", "lop", "mammoth", "option"],
+          "BSD": ["duck"],
+          "ISC": ["inherits"],
+          "(MIT OR GPL-3.0-or-later)": ["jszip"],
+          "(MIT AND Zlib)": ["pako"]
+        },
+        "licensesNotAllowed": ["argparse@3.0.5: PSF-2.0", "pako@1.0.11: (MIT AND Zlib)"],
+        "auditHighOrCritical": 0
+      },
+      "accuracy": 0.8709677419354839,
+      "documents": {
+        "headings.docx": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": null,
+          "extractMsMedian": 21.10343800000001,
+          "importMsMedian": 62.823603999999996,
+          "maxRssKbMedian": 59024
+        },
+        "notes.docx": {
+          "score": 0.4838709677419355,
+          "missing": [
+            "copper",
+            "kettle",
+            "gift",
+            "harbour",
+            "school",
+            "records",
+            "second",
+            "cellar",
+            "chest",
+            "tower",
+            "journal",
+            "by"
+          ],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": null,
+          "extractMsMedian": 24.157634999999985,
+          "importMsMedian": 64.02120099999999,
+          "maxRssKbMedian": 58728
+        },
+        "table.docx": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": null,
+          "extractMsMedian": 27.541065999999987,
+          "importMsMedian": 65.613346,
+          "maxRssKbMedian": 58840
+        },
+        "tracked.docx": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": null,
+          "extractMsMedian": 25.285464000000005,
+          "importMsMedian": 65.001725,
+          "maxRssKbMedian": 58660
+        }
+      },
+      "msPerPage": null,
+      "longPdfPeakRssMiB": null
+    },
+    "own-docx": {
+      "format": "docx",
+      "install": {
+        "exitCode": 0,
+        "hosts": ["registry.npmjs.org"],
+        "packages": 1,
+        "installedBytes": 836448,
+        "packagesWithInstallScripts": [],
+        "packagesWithBindingGyp": [],
+        "packagesWithNativeBinaries": [],
+        "licenses": {
+          "MIT": ["fflate"]
+        },
+        "licensesNotAllowed": [],
+        "auditHighOrCritical": 0
+      },
+      "accuracy": 1,
+      "documents": {
+        "headings.docx": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": null,
+          "extractMsMedian": 4.1379149999999925,
+          "importMsMedian": 8.740770999999995,
+          "maxRssKbMedian": 52416
+        },
+        "notes.docx": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": null,
+          "extractMsMedian": 3.7818400000000025,
+          "importMsMedian": 9.156242000000006,
+          "maxRssKbMedian": 52428
+        },
+        "table.docx": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": null,
+          "extractMsMedian": 3.3205329999999975,
+          "importMsMedian": 9.44146,
+          "maxRssKbMedian": 52588
+        },
+        "tracked.docx": {
+          "score": 1,
+          "missing": [],
+          "forbiddenFound": [],
+          "error": null,
+          "pages": null,
+          "extractMsMedian": 3.1857770000000016,
+          "importMsMedian": 9.317572999999996,
+          "maxRssKbMedian": 52524
+        }
+      },
+      "msPerPage": null,
+      "longPdfPeakRssMiB": null
+    }
+  }
+}

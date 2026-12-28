@@ -278,6 +278,16 @@ try {
   );
   console.log('ok: model status and semantic search say clearly that no model is installed');
 
+  // A clean setup: nothing is wrong, and the document readers work from the installed package.
+  const doctor = JSON.parse(dowse('doctor', '--json'));
+  check(
+    doctor.ok === true,
+    `doctor found a problem on a clean setup:\n${JSON.stringify(doctor, null, 2)}`,
+  );
+  const docCheck = doctor.checks.find((c) => c.id === 'documents');
+  check(docCheck?.status === 'ok', `doctor: the document readers failed:\n${docCheck?.message}`);
+  console.log('ok: doctor --json found nothing wrong and read its built-in PDF and Word samples');
+
   out = dowse('status');
   check(
     out.includes('nothing yet'),
@@ -347,6 +357,50 @@ try {
   out = dowse('status');
   check(/Files:\s+0\b/.test(out), `status after forget should show 0 files:\n${out}`);
   console.log('ok: forget emptied the index');
+
+  // One PDF and one Word document, indexed and searched through the installed binary.
+  const docTree = join(work, 'documents');
+  mkdirSync(docTree, { recursive: true });
+  const fixtures = join(root, 'tests', 'fixtures', 'documents');
+  for (const name of ['report.pdf', 'headings.docx', 'scanned.pdf']) {
+    writeFileSync(join(docTree, name), readFileSync(join(fixtures, name)));
+  }
+  out = dowse('index', '--no-embed', '--verbose', `"${docTree}"`);
+  check(
+    /added 2, updated 0, unchanged 0, removed 0/.test(out),
+    `documents were not indexed:\n${out}`,
+  );
+  check(
+    /skipped 1: no text layer \(scanned\) 1/.test(out) && out.includes('scanned.pdf'),
+    `the scanned PDF should be skipped and named:\n${out}`,
+  );
+  const pdfHits = search('wheelchairs');
+  check(pdfHits.length === 1, `expected 1 hit for the PDF word, got ${pdfHits.length}`);
+  check(
+    pdfHits[0].path === 'report.pdf' &&
+      pdfHits[0].location?.kind === 'page' &&
+      pdfHits[0].location.page === 1 &&
+      pdfHits[0].startLine === null,
+    `unexpected PDF hit: ${JSON.stringify(pdfHits[0])}`,
+  );
+  const docxHits = search('scaffolding');
+  check(
+    docxHits.length === 1 &&
+      docxHits[0].path === 'headings.docx' &&
+      docxHits[0].location?.kind === 'heading' &&
+      docxHits[0].location.path.join(' > ') === 'Budget > Q2',
+    `unexpected docx hit: ${JSON.stringify(docxHits[0])}`,
+  );
+  out = dowse('search', '--mode', 'keyword', 'wheelchairs');
+  check(/report\.pdf p\. 1 /.test(out), `the PDF result should say its page:\n${out}`);
+  out = dowse('search', '--mode', 'keyword', 'scaffolding');
+  check(
+    /headings\.docx > Budget > Q2 /.test(out),
+    `the Word result should say its heading path:\n${out}`,
+  );
+  console.log('ok: a PDF (page 1) and a Word document (Budget > Q2) were indexed and found');
+  out = dowse('forget', `"${docTree}"`);
+  check(out.includes('Removed'), `forget printed:\n${out}`);
 
   // Keyword-only use must never load the ONNX runtime, only the SQLite binding.
   const traced = readFileSync(traceFile, 'utf8')
