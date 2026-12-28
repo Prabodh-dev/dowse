@@ -1,0 +1,65 @@
+name: Documents
+
+# Informational. Runs the comparison of the PDF and Word libraries described in
+# docs/decisions/0006-documents-and-cli.md on each operating system with Node.js 22 and 24, applies
+# the rule of that record to what it measured, and uploads the raw results. It is not a required
+# check. It runs on a pull request that touches the readers, the fixtures or the comparison, so
+# the numbers can be read before merging.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/extract/**'
+      - 'scripts/documents/**'
+      - 'scripts/make-document-fixtures.mjs'
+      - 'tests/fixtures/documents/**'
+      - '.github/workflows/documents.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: documents-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  documents:
+    name: Documents (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Compare the libraries on Node.js 22
+        shell: bash
+        run: node scripts/documents/compare.mjs --out "$RUNNER_TEMP/compare-node22.json" --label "${{ matrix.os }}-node22"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Compare the libraries on Node.js 24
+        shell: bash
+        run: node scripts/documents/compare.mjs --out "$RUNNER_TEMP/compare-node24.json" --label "${{ matrix.os }}-node24"
+      - name: Apply the rule
+        shell: bash
+        run: |
+          node scripts/documents/choose.mjs "$RUNNER_TEMP/compare-node22.json" "$RUNNER_TEMP/compare-node24.json" --markdown | tee "$RUNNER_TEMP/choice.md"
+          cat "$RUNNER_TEMP/choice.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: documents-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/compare-node22.json
+            ${{ runner.temp }}/compare-node24.json
+            ${{ runner.temp }}/choice.md
+          if-no-files-found: warn
