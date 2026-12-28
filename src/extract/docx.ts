@@ -155,7 +155,6 @@ function readParagraphs(xml: string, styles: ReadonlyMap<string, StyleInfo>): Pa
     footnotes: string[];
   }
   const stack: Frame[] = [];
-  const rows: string[][][] = []; // a stack of tables: rows of cells
   let cell: string[] | null = null;
   let skipDepth = 0;
   let inText = false;
@@ -179,7 +178,6 @@ function readParagraphs(xml: string, styles: ReadonlyMap<string, StyleInfo>): Pa
       footnotes: frame.footnotes,
     });
   };
-  void rows;
   for (const e of readXml(xml)) {
     if (e.type === 'open') {
       if (skipDepth > 0 || SKIPPED.has(e.name)) {
