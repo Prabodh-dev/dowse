@@ -1,0 +1,3 @@
+# What the extracted text of this document must contain.
+required: notes old kitchen stove peat winter cook diary loaf closing remarks copper kettle gift harbour school records second winter cellar chest tower kitchen journal kept by the fenwick volunteers
+phrases: the copper kettle was a gift from the harbour school | kept by the fenwick volunteers

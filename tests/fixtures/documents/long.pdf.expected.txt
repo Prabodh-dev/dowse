@@ -1,0 +1,3 @@
+# What the extracted text of this document must contain.
+required: chapter lighthouse harbour ferry orchard quarry meadow waypoint1 waypoint30 waypoint60 marlow1 marlow30 marlow60 evening bell
+phrases: on page 30 the keeper | waypoint60 was reached before noon | chapter 45 notes on the

@@ -1,0 +1,4 @@
+# What the extracted text of this document must contain.
+required: repair proposal committee agreed repair copper roof cellar autumn gales gutters reused orchard shed
+phrases: the old gutters will be reused in the orchard shed
+forbidden: slate scrap double check figure printing

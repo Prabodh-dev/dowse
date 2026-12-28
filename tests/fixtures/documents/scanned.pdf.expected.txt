@@ -1,0 +1,5 @@
+# What the extracted text of this document must contain.
+# This document has no text layer: nothing may be extracted.
+notext: yes
+required: 
+phrases: 

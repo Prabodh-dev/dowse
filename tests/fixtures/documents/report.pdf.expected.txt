@@ -1,0 +1,3 @@
+# What the extracted text of this document must contain.
+required: annual harbour report fenwick reach ferry cooperative summary crossings quarter passengers cancelled winter spring summer autumn 1840 23100 2650 41200 outlook heron wheelchairs bicycles
+phrases: more passengers across the estuary | early crossing for market traders | a quieter vessel with a lower deck
