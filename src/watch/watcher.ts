@@ -3,7 +3,8 @@ import path from 'node:path';
 import type { Rules } from '../crawl/classify.js';
 import { createDefaultFilter } from '../crawl/defaults.js';
 import { DecisionCache, decidePath, type PathDecision } from '../crawl/decide.js';
-import { defaultExtractors } from '../extract/text.js';
+import { createDefaultExtractors, type ExtractorSet } from '../extract/defaults.js';
+import { documentKind } from '../extract/kinds.js';
 import { LineChunker } from '../chunk/lines.js';
 import {
   indexFolder,
@@ -46,6 +47,8 @@ export interface WatcherOptions {
 export const DEFAULT_DEBOUNCE_MS = 500;
 export const DEFAULT_MAX_WAIT_MS = 5000;
 export const DEFAULT_BURST_LIMIT = 2000;
+/** A PDF or Word file that cannot be read is looked at again this many times before giving up. */
+export const MAX_DOCUMENT_RETRIES = 3;
 
 interface Tally {
   added: number;
@@ -92,6 +95,11 @@ export class Watcher {
   private queue: Promise<void> = Promise.resolve();
   private stopped = false;
   private batches = 0;
+  /** The options handed to the indexer: the caller's, with the extractors filled in. */
+  private readonly indexOptions: IndexOptions;
+  private readonly ownedExtractors: ExtractorSet | undefined;
+  /** How often a document that could not be read yet has been tried again, by root and path. */
+  private readonly retries = new Map<string, number>();
 
   constructor(private readonly options: WatcherOptions) {
     this.debounceMs = options.debounceMs ?? DEFAULT_DEBOUNCE_MS;
@@ -102,6 +110,19 @@ export class Watcher {
       isDefaultIgnored: createDefaultFilter(),
       excluded: new Set(this.excluded),
       maxFileSize: options.index.maxFileSize,
+      ...(options.index.maxDocumentSize === undefined
+        ? {}
+        : { maxDocumentSize: options.index.maxDocumentSize }),
+    };
+    this.ownedExtractors = options.index.extractors
+      ? undefined
+      : createDefaultExtractors({
+          ...(options.index.limits ? { limits: options.index.limits } : {}),
+          clock: options.clock,
+        });
+    this.indexOptions = {
+      ...options.index,
+      extractors: options.index.extractors ?? this.ownedExtractors?.extractors ?? [],
     };
     this.caseInsensitive = options.platform === 'win32' || options.platform === 'darwin';
     this.states = options.roots.map((root) => ({
@@ -265,6 +286,7 @@ export class Watcher {
       s.handle = null;
     }
     await this.queue;
+    await this.ownedExtractors?.close();
   }
 
   private async processBatch(
@@ -294,7 +316,7 @@ export class Watcher {
       try {
         if (rescan) {
           if (verbose) tally.notes.push(`${state.path}: read again (${why})`);
-          const summary = await indexRoot(this.options.store, state.path, this.options.index);
+          const summary = await indexRoot(this.options.store, state.path, this.indexOptions);
           addSummary(tally, summary);
         } else {
           await this.applyPaths(state, rels, tally);
@@ -303,7 +325,7 @@ export class Watcher {
         this.options.log(`error in ${state.path}: ${messageOf(error)}`, 'warn');
         if (!rescan) {
           // Do not lose the changes of this batch: read the whole folder again.
-          const retry = await indexRoot(this.options.store, state.path, this.options.index);
+          const retry = await indexRoot(this.options.store, state.path, this.indexOptions);
           addSummary(tally, retry);
         }
       }
@@ -325,6 +347,21 @@ export class Watcher {
     }
   }
 
+  /** Looks at a document again after the next quiet period, a few times at most. */
+  private retryLater(state: RootState, rel: string, tally: Tally): void {
+    const key = `${state.path}\0${rel}`;
+    const tried = this.retries.get(key) ?? 0;
+    if (tried >= MAX_DOCUMENT_RETRIES || this.stopped || state.rescan) return;
+    this.retries.set(key, tried + 1);
+    state.pending.add(rel);
+    if (this.options.verbose) {
+      tally.notes.push(
+        `${rel} could not be read yet (it may still be being written); will try again`,
+      );
+    }
+    this.schedule();
+  }
+
   private async applyPaths(state: RootState, rels: readonly string[], tally: Tally): Promise<void> {
     const { store } = this.options;
     const root = store.upsertRoot(state.path);
@@ -338,7 +375,7 @@ export class Watcher {
     const ingest = {
       store,
       rootId: root.id,
-      extractors: this.options.index.extractors ?? defaultExtractors,
+      extractors: this.indexOptions.extractors ?? [],
       chunker: this.options.index.chunker ?? new LineChunker(),
       rechunk: false,
     };
@@ -378,10 +415,15 @@ export class Watcher {
             case 'added':
             case 'updated':
               tally[result.outcome]++;
+              this.retries.delete(`${state.path}\0${decision.relPath}`);
               if (this.options.verbose) tally.notes.push(`${result.outcome} ${decision.relPath}`);
               break;
             case 'skipped':
               noteSkip(decision.relPath, result.reason);
+              // A document that is still being copied or saved looks corrupt for a moment.
+              if (result.reason === 'corrupt' && documentKind(decision.relPath)) {
+                this.retryLater(state, decision.relPath, tally);
+              }
               if (!result.keep && previous) {
                 store.removeFile(previous.id);
                 tally.removed++;
@@ -394,7 +436,7 @@ export class Watcher {
         }
         case 'dir': {
           covered.push(decision.relPath);
-          const summary = await indexFolder(store, state.path, this.options.index, {
+          const summary = await indexFolder(store, state.path, this.indexOptions, {
             relDir: decision.relPath,
             parentStack: decision.parentStack,
           });

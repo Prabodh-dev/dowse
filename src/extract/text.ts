@@ -88,6 +88,12 @@ export function looksBinary(data: Uint8Array): boolean {
  */
 export class PlainTextExtractor implements Extractor {
   readonly name = 'plain-text';
+  readonly version = '1';
+
+  /** Takes every file that no other extractor took. */
+  handles(): boolean {
+    return true;
+  }
 
   extract({ relPath, data }: ExtractInput): ExtractResult {
     if (UNSUPPORTED_EXTENSIONS.has(path.posix.extname(relPath).toLowerCase())) {
@@ -104,14 +110,29 @@ export class PlainTextExtractor implements Extractor {
   }
 }
 
-export const defaultExtractors: readonly Extractor[] = [new PlainTextExtractor()];
+/** The name and version of an extractor, as stored with every file it read. */
+export function extractorId(extractor: Extractor): string {
+  return `${extractor.name}@${extractor.version}`;
+}
 
-/** Asks each extractor in turn; the first one that does not say "unsupported" wins. */
-export function extractText(extractors: readonly Extractor[], input: ExtractInput): ExtractResult {
+/** The first extractor that takes this file name. */
+export function extractorFor(
+  extractors: readonly Extractor[],
+  relPath: string,
+): Extractor | undefined {
+  return extractors.find((extractor) => extractor.handles(relPath));
+}
+
+/** Asks each extractor that takes the file in turn; the first one that does not say "unsupported" wins. */
+export async function extractText(
+  extractors: readonly Extractor[],
+  input: ExtractInput,
+): Promise<ExtractResult> {
   let last: ExtractResult = { kind: 'skip', reason: 'unsupported' };
   for (const extractor of extractors) {
-    const result = extractor.extract(input);
-    if (result.kind === 'text' || result.reason !== 'unsupported') return result;
+    if (!extractor.handles(input.relPath)) continue;
+    const result = await extractor.extract(input);
+    if (result.kind !== 'skip' || result.reason !== 'unsupported') return result;
     last = result;
   }
   return last;

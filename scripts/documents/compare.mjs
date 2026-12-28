@@ -175,7 +175,7 @@ function installCandidate(candidate) {
   const hosts = [...new Set([...log.matchAll(/https?:\/\/([^/\s:]+)/g)].map((m) => m[1]))].sort();
   const scan = install.status === 0 ? scanInstall(dir) : { packages: [], bytes: 0 };
   const audit = npm(['audit', '--omit=dev', '--json'], dir);
-  let high = null;
+  let high;
   try {
     const counts = JSON.parse(audit.stdout).metadata?.vulnerabilities;
     high = counts ? (counts.high ?? 0) + (counts.critical ?? 0) : null;

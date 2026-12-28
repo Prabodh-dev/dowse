@@ -3,7 +3,7 @@ import { workerCount } from '../embed/pool.js';
 import type { Embedder } from '../embed/types.js';
 import { embedMissing, modelOf } from '../embedding.js';
 import { CliError, UsageError } from '../errors.js';
-import { DEFAULT_MAX_FILE_SIZE, indexRoot, resolveRoot } from '../indexer.js';
+import { indexRoot, resolveRoot } from '../indexer.js';
 import { openStore } from '../store/index.js';
 import type { Store } from '../store/types.js';
 import type { Context } from '../context.js';
@@ -11,11 +11,12 @@ import { systemClock, type Clock, type Timer } from '../watch/clock.js';
 import { acquireLock, lockPath, runningWatcher } from '../watch/lock.js';
 import { fsWatchSource } from '../watch/source.js';
 import { DEFAULT_DEBOUNCE_MS, Watcher, stamp } from '../watch/watcher.js';
-import { chooseModel, describeSummary, embedStage, parseSize } from './index.js';
+import { chooseModel, describeSummary, embedStage } from './index.js';
+import { LIMIT_OPTIONS, parseLimits } from './limits.js';
 import { dbPathFor, homeFor, parse, providerFor } from './shared.js';
 
 export const WATCH_USAGE =
-  'dowse watch [--verbose] [--no-embed] [--max-file-size <size>] [--debounce <ms>] [--rescan-every <minutes>] [<folder>...]';
+  'dowse watch [--verbose] [--no-embed] [--max-file-size <size>] [--max-pages <n>] [--doc-timeout <seconds>] [--debounce <ms>] [--rescan-every <minutes>] [<folder>...]';
 
 /** The embedding model is unloaded after this long without new chunks to embed. */
 const EMBEDDER_IDLE_MS = 60_000;
@@ -103,15 +104,12 @@ export async function runWatch(args: string[], ctx: Context): Promise<number> {
     options: {
       verbose: { type: 'boolean' },
       'no-embed': { type: 'boolean' },
-      'max-file-size': { type: 'string' },
+      ...LIMIT_OPTIONS,
       debounce: { type: 'string' },
       'rescan-every': { type: 'string' },
     },
   });
-  const maxFileSize =
-    typeof values['max-file-size'] === 'string'
-      ? parseSize(values['max-file-size'])
-      : DEFAULT_MAX_FILE_SIZE;
+  const { maxFileSize, maxDocumentSize, limits } = parseLimits(values);
   const debounceMs =
     typeof values.debounce === 'string'
       ? wholeNumber(values.debounce, '--debounce', 0, 60_000)
@@ -150,14 +148,15 @@ export async function runWatch(args: string[], ctx: Context): Promise<number> {
     const log = (line: string, kind?: 'warn'): void => {
       (kind === 'warn' ? ctx.stderr : ctx.stdout).write(`${line}\n`);
     };
-    const indexOptions = { maxFileSize, excludeAbs: [home] };
+    const indexOptions = { maxFileSize, maxDocumentSize, limits, excludeAbs: [home], clock };
 
     // Catch up on whatever changed while nothing was watching, the way `dowse index` would.
     for (const root of folders) {
       if (ctx.signal?.aborted) break;
       ctx.stdout.write(`Indexing ${root}\n`);
       const summary = await indexRoot(store, root, indexOptions);
-      for (const line of describeSummary(summary)) ctx.stdout.write(`${line}\n`);
+      for (const line of describeSummary(summary, values.verbose === true))
+        ctx.stdout.write(`${line}\n`);
     }
 
     const workers = watchWorkers(ctx);

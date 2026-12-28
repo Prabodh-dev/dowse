@@ -1,3 +1,5 @@
+import type { Location } from '../extract/types.js';
+
 /**
  * The storage interface. Everything outside src/store/sqlite.ts depends on this, not on
  * better-sqlite3, so the binding can be swapped later (for example for node:sqlite).
@@ -16,13 +18,18 @@ export interface FileRecord {
   size: number;
   mtimeMs: number;
   hash: string;
+  /** The extractor (name and version) that read the file, as stored. */
+  extractor: string;
 }
 
 export interface ChunkInput {
   ordinal: number;
   text: string;
+  /** Lines of a text file. 0 for a chunk of a document. */
   startLine: number;
   endLine: number;
+  /** Absent for text files. */
+  location?: Exclude<Location, { kind: 'lines' }>;
 }
 
 export interface FileWrite {
@@ -33,6 +40,8 @@ export interface FileWrite {
   size: number;
   mtimeMs: number;
   hash: string;
+  /** The extractor that read the file. Plain text when left out. */
+  extractor?: string;
   chunks: readonly ChunkInput[];
 }
 
@@ -49,6 +58,7 @@ export interface SearchHit {
   absPath: string;
   startLine: number;
   endLine: number;
+  location: Location;
   /** Higher is better. */
   score: number;
   /** Snippet text with the matched terms between \u0001 and \u0002. */
@@ -92,6 +102,7 @@ export interface ChunkHit {
   absPath: string;
   startLine: number;
   endLine: number;
+  location: Location;
   text: string;
 }
 

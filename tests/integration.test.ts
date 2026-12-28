@@ -150,6 +150,7 @@ describe('dowse index and search', () => {
       'absolutePath',
       'startLine',
       'endLine',
+      'location',
       'score',
       'snippet',
       'mode',
@@ -333,7 +334,7 @@ describe('roots, status and forget', () => {
     await run(['index', tree]);
     const res = await run(['status']);
     expect(res.stdout).toContain(path.join(home, 'dowse.db'));
-    expect(res.stdout).toMatch(/Schema version:\s+2/);
+    expect(res.stdout).toMatch(/Schema version:\s+3/);
     expect(res.stdout).toMatch(/Folders:\s+1/);
     expect(res.stdout).toMatch(/Files:\s+4/);
     expect(res.stdout).toMatch(/Last indexed:\s+\d{4}-\d{2}-\d{2}T/);

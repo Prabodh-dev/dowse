@@ -1,3 +1,5 @@
+import type { Location } from '../extract/types.js';
+
 /** One matching passage, whichever way it was found. */
 export interface ResultChunk {
   chunkId: number;
@@ -6,6 +8,8 @@ export interface ResultChunk {
   absPath: string;
   startLine: number;
   endLine: number;
+  /** Where in the file: lines, a page, or a heading path. */
+  location: Location;
   /** Higher is better. BM25, cosine similarity or the fused score, depending on the mode. */
   score: number;
   /** Text to show. Matched words, when there are any, sit between \u0001 and \u0002. */

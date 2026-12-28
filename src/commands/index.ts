@@ -5,24 +5,17 @@ import { UsageError } from '../errors.js';
 import { DEFAULT_MODEL, MODEL_KEYS, isModelKey } from '../model/manifest.js';
 import { notInstalledMessage } from '../embed/provider.js';
 import type { Store } from '../store/types.js';
-import { DEFAULT_MAX_FILE_SIZE, indexRoot, resolveRoot, type IndexSummary } from '../indexer.js';
+import { indexRoot, resolveRoot, type IndexSummary } from '../indexer.js';
+import { LIMIT_OPTIONS, parseLimits } from './limits.js';
 import { openStore } from '../store/index.js';
 import type { Context } from '../context.js';
-import { assertNoWatcher, dbPathFor, homeFor, parse, providerFor } from './shared.js';
+import { assertNoWatcher, dbPathFor, homeFor, parse, printable, providerFor } from './shared.js';
 
 export const INDEX_USAGE =
-  'dowse index [--max-file-size <size>] [--no-embed] [--model <name>] <folder>...';
+  'dowse index [--max-file-size <size>] [--max-pages <n>] [--doc-timeout <seconds>] [--no-embed] [--model <name>] [--verbose] <folder>...';
 
-/** "500k", "2m", "1048576" -> bytes. */
-export function parseSize(text: string): number {
-  const match = /^(\d+)\s*(k|kb|kib|m|mb|mib|g|gb|gib)?$/i.exec(text.trim());
-  if (!match?.[1]) throw new UsageError(`invalid size '${text}' (try 500k or 2m)`);
-  const unit = (match[2] ?? '').toLowerCase()[0];
-  const factor = unit === 'k' ? 1024 : unit === 'm' ? 1024 ** 2 : unit === 'g' ? 1024 ** 3 : 1;
-  const bytes = Number(match[1]) * factor;
-  if (bytes <= 0) throw new UsageError(`invalid size '${text}'`);
-  return bytes;
-}
+/** Skips of files that were never going to be indexed; they are not worth a hint. */
+const PLAIN_SKIPS = new Set(['symlink', 'unsupported', 'binary']);
 
 const SKIP_LABELS: Record<string, string> = {
   symlink: 'symlink',
@@ -31,9 +24,20 @@ const SKIP_LABELS: Record<string, string> = {
   unsupported: 'unsupported type',
   binary: 'binary',
   invalidUtf8: 'not valid UTF-8',
+  scanned: 'no text layer (scanned)',
+  noText: 'no text',
+  passwordProtected: 'password protected',
+  corrupt: 'corrupt or incomplete',
+  tooManyPages: 'too many pages',
+  tooBigWhenUnpacked: 'too large when unpacked',
+  timedOut: 'timed out',
 };
 
-export function describeSummary(s: IndexSummary): string[] {
+export function skipLabel(reason: string): string {
+  return SKIP_LABELS[reason] ?? reason;
+}
+
+export function describeSummary(s: IndexSummary, verbose = false): string[] {
   const lines = [
     ...(s.rechunked
       ? [
@@ -48,6 +52,13 @@ export function describeSummary(s: IndexSummary): string[] {
     const total = skipped.reduce((sum, [, n]) => sum + n, 0);
     const parts = skipped.map(([reason, n]) => `${SKIP_LABELS[reason] ?? reason} ${n}`);
     lines.push(`  skipped ${total}: ${parts.join(', ')}`);
+    if (verbose) {
+      for (const file of s.skippedFiles) {
+        lines.push(`    ${printable(file.relPath)}  (${skipLabel(file.reason)})`);
+      }
+    } else if (skipped.some(([reason]) => !PLAIN_SKIPS.has(reason))) {
+      lines.push('  (run again with --verbose to list the skipped files)');
+    }
   }
   return lines;
 }
@@ -167,9 +178,10 @@ export async function embedStage(
 export async function runIndex(args: string[], ctx: Context): Promise<number> {
   const { values, positionals } = parse(args, {
     options: {
-      'max-file-size': { type: 'string' },
+      ...LIMIT_OPTIONS,
       'no-embed': { type: 'boolean' },
       model: { type: 'string' },
+      verbose: { type: 'boolean' },
     },
   });
   if (values['no-embed'] === true && values.model !== undefined) {
@@ -177,27 +189,33 @@ export async function runIndex(args: string[], ctx: Context): Promise<number> {
   }
   if (positionals.length === 0) throw new UsageError(`usage: ${INDEX_USAGE}`);
   assertNoWatcher(ctx, 'index');
-  const maxFileSize =
-    typeof values['max-file-size'] === 'string'
-      ? parseSize(values['max-file-size'])
-      : DEFAULT_MAX_FILE_SIZE;
+  const { maxFileSize, maxDocumentSize, limits } = parseLimits(values);
 
   const roots: string[] = [];
   for (const input of positionals) roots.push(await resolveRoot(input, ctx.cwd));
 
   const store = await openStore(dbPathFor(ctx));
   try {
+    let lastScanLine = Date.now();
     for (const root of new Set(roots)) {
       ctx.stdout.write(`Indexing ${root}\n`);
       const summary = await indexRoot(store, root, {
         maxFileSize,
+        maxDocumentSize,
+        limits,
         excludeAbs: [homeFor(ctx)],
+        ...(ctx.clock ? { clock: ctx.clock } : {}),
         onProgress: (n) => {
           if (ctx.stdoutIsTTY) ctx.stderr.write(`\r  ${n} entries scanned`);
+          else if (Date.now() - lastScanLine >= 5000) {
+            lastScanLine = Date.now();
+            ctx.stdout.write(`  ${n} entries scanned\n`);
+          }
         },
       });
       if (ctx.stdoutIsTTY) ctx.stderr.write('\r\u001b[K');
-      for (const line of describeSummary(summary)) ctx.stdout.write(`${line}\n`);
+      for (const line of describeSummary(summary, values.verbose === true))
+        ctx.stdout.write(`${line}\n`);
       ctx.stdout.write(`  done in ${(summary.millis / 1000).toFixed(2)} s\n`);
     }
     const stats = store.stats();

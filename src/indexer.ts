@@ -1,12 +1,15 @@
 import { createHash } from 'node:crypto';
 import { readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { chunkSections } from './chunk/sections.js';
 import { LineChunker } from './chunk/lines.js';
 import type { Chunker } from './chunk/types.js';
 import type { IgnoreStack } from './crawl/ignoreStack.js';
 import { walk, type WalkSkipReason } from './crawl/walk.js';
-import { defaultExtractors, extractText } from './extract/text.js';
-import type { ExtractSkipReason, Extractor } from './extract/types.js';
+import { createDefaultExtractors } from './extract/defaults.js';
+import { extractText, extractorFor, extractorId } from './extract/text.js';
+import type { DocumentLimits, ExtractSkipReason, Extractor } from './extract/types.js';
+import type { Clock } from './watch/clock.js';
 import { CliError } from './errors.js';
 import type { FileRecord, Store } from './store/types.js';
 
@@ -20,13 +23,21 @@ export interface IndexSummary {
   removed: number;
   chunks: number;
   skipped: Partial<Record<SkipReason, number>>;
+  /** Every skipped file with its reason, for `--verbose`. */
+  skippedFiles: { relPath: string; reason: SkipReason }[];
   millis: number;
   /** True when the chunk settings changed and every file was read again. */
   rechunked: boolean;
 }
 
 export interface IndexOptions {
+  /** The cap for text files. */
   maxFileSize: number;
+  /** The cap for PDF and Word files. Defaults to the cap for text files. */
+  maxDocumentSize?: number;
+  /** Limits for reading documents (pages, unpacked size, time). */
+  limits?: DocumentLimits;
+  clock?: Clock;
   /** Folders that must never be indexed, such as dowse's own data folder. */
   excludeAbs?: readonly string[];
   extractors?: readonly Extractor[];
@@ -36,6 +47,8 @@ export interface IndexOptions {
 }
 
 export const DEFAULT_MAX_FILE_SIZE = 1024 * 1024;
+/** PDF and Word files are bigger than text for the same amount of words. */
+export const DEFAULT_MAX_DOCUMENT_SIZE = 50 * 1024 * 1024;
 
 /** Resolves a user supplied folder to the real path used as the root key. */
 export async function resolveRoot(input: string, cwd: string): Promise<string> {
@@ -77,11 +90,16 @@ export async function ingestFile(
   file: { absPath: string; relPath: string; size: number; mtimeMs: number },
   previous: FileRecord | undefined,
 ): Promise<IngestResult> {
+  const extractor = extractorFor(ctx.extractors, file.relPath);
+  const extractorName = extractor ? extractorId(extractor) : '';
+  // A file is left alone when it looks the same and the same extractor read it. A new version of
+  // the extractor (or of the chunk settings it is tied to) reads it again.
   if (
     !ctx.rechunk &&
     previous &&
     previous.size === file.size &&
-    previous.mtimeMs === file.mtimeMs
+    previous.mtimeMs === file.mtimeMs &&
+    previous.extractor === extractorName
   ) {
     return { outcome: 'unchanged' };
   }
@@ -91,16 +109,20 @@ export async function ingestFile(
   } catch {
     return { outcome: 'skipped', reason: 'unreadable', keep: true };
   }
-  const extracted = extractText(ctx.extractors, { relPath: file.relPath, data });
+  const extracted = await extractText(ctx.extractors, { relPath: file.relPath, data });
   if (extracted.kind === 'skip') {
-    return { outcome: 'skipped', reason: extracted.reason, keep: false };
+    // Running out of time says nothing about the file, so what the index has stays.
+    return { outcome: 'skipped', reason: extracted.reason, keep: extracted.reason === 'timedOut' };
   }
   const hash = createHash('sha256').update(data).digest('hex');
-  if (!ctx.rechunk && previous && previous.hash === hash) {
+  if (!ctx.rechunk && previous && previous.hash === hash && previous.extractor === extractorName) {
     ctx.store.touchFile(previous.id, file.size, file.mtimeMs);
     return { outcome: 'unchanged' };
   }
-  const chunks = ctx.chunker.chunk(extracted.text);
+  const chunks =
+    extracted.kind === 'document'
+      ? chunkSections(extracted.sections)
+      : ctx.chunker.chunk(extracted.text);
   ctx.store.writeFile({
     rootId: ctx.rootId,
     relPath: file.relPath,
@@ -108,6 +130,7 @@ export async function ingestFile(
     size: file.size,
     mtimeMs: file.mtimeMs,
     hash,
+    extractor: extractorName,
     chunks,
   });
   return { outcome: previous ? 'updated' : 'added', chunks: chunks.length };
@@ -127,7 +150,13 @@ async function indexTree(
   scope: TreeScope,
 ): Promise<IndexSummary> {
   const started = Date.now();
-  const extractors = options.extractors ?? defaultExtractors;
+  const owned = options.extractors
+    ? undefined
+    : createDefaultExtractors({
+        ...(options.limits ? { limits: options.limits } : {}),
+        ...(options.clock ? { clock: options.clock } : {}),
+      });
+  const extractors = options.extractors ?? owned?.extractors ?? [];
   const chunker = options.chunker ?? new LineChunker();
   const rootRecord = store.upsertRoot(root);
   const whole = scope.relDir === '';
@@ -148,11 +177,13 @@ async function indexTree(
     removed: 0,
     chunks: 0,
     skipped: {},
+    skippedFiles: [],
     millis: 0,
     rechunked: rechunk,
   };
-  const skip = (reason: SkipReason): void => {
+  const skip = (reason: SkipReason, relPath: string): void => {
     summary.skipped[reason] = (summary.skipped[reason] ?? 0) + 1;
+    summary.skippedFiles.push({ relPath, reason });
   };
   const ingest: IngestContext = { store, rootId: rootRecord.id, extractors, chunker, rechunk };
 
@@ -160,37 +191,42 @@ async function indexTree(
   const walkOptions = {
     root,
     maxFileSize: options.maxFileSize,
+    ...(options.maxDocumentSize === undefined ? {} : { maxDocumentSize: options.maxDocumentSize }),
     ...(options.excludeAbs ? { excludeAbs: options.excludeAbs } : {}),
     ...(!whole && scope.parentStack
       ? { start: { relDir: scope.relDir, parentStack: scope.parentStack } }
       : {}),
   };
-  for await (const event of walk(walkOptions)) {
-    seen++;
-    if (seen % 50 === 0) options.onProgress?.(seen);
-    if (event.kind === 'skip') {
-      skip(event.reason);
-      // A file we could not read this time keeps whatever the index already has for it.
-      if (event.reason === 'unreadable') keep.add(event.relPath);
-      continue;
+  try {
+    for await (const event of walk(walkOptions)) {
+      seen++;
+      if (seen % 50 === 0) options.onProgress?.(seen);
+      if (event.kind === 'skip') {
+        skip(event.reason, event.relPath);
+        // A file we could not read this time keeps whatever the index already has for it.
+        if (event.reason === 'unreadable') keep.add(event.relPath);
+        continue;
+      }
+      const result = await ingestFile(ingest, event, existing.get(event.relPath));
+      switch (result.outcome) {
+        case 'unchanged':
+          keep.add(event.relPath);
+          summary.unchanged++;
+          break;
+        case 'skipped':
+          skip(result.reason, event.relPath);
+          if (result.keep) keep.add(event.relPath);
+          break;
+        case 'added':
+        case 'updated':
+          keep.add(event.relPath);
+          summary.chunks += result.chunks;
+          summary[result.outcome]++;
+          break;
+      }
     }
-    const result = await ingestFile(ingest, event, existing.get(event.relPath));
-    switch (result.outcome) {
-      case 'unchanged':
-        keep.add(event.relPath);
-        summary.unchanged++;
-        break;
-      case 'skipped':
-        skip(result.reason);
-        if (result.keep) keep.add(event.relPath);
-        break;
-      case 'added':
-      case 'updated':
-        keep.add(event.relPath);
-        summary.chunks += result.chunks;
-        summary[result.outcome]++;
-        break;
-    }
+  } finally {
+    await owned?.close();
   }
 
   for (const [relPath, file] of existing) {

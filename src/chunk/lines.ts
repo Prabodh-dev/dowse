@@ -41,13 +41,13 @@ interface Unit {
   blank: boolean;
 }
 
-function countWords(text: string): number {
+export function countWords(text: string): number {
   const trimmed = text.trim();
   return trimmed === '' ? 0 : trimmed.split(/\s+/).length;
 }
 
 /** Splits one over-long line into pieces that respect the word and character limits. */
-function splitLongLine(text: string, settings: ChunkSettings): string[] {
+export function splitLongLine(text: string, settings: ChunkSettings): string[] {
   const pieces: string[] = [];
   const words = text.trim().split(/\s+/);
   for (let i = 0; i < words.length; i += settings.maxWords) {
@@ -85,11 +85,68 @@ function toUnits(text: string, settings: ChunkSettings): Unit[] {
   return units;
 }
 
+/** A piece of text that the packer never cuts: a line, or a sentence of a document. */
+export interface PackUnit {
+  text: string;
+  words: number;
+  /** A paragraph break. It takes no space in a chunk and is where a chunk is closed first. */
+  blank: boolean;
+}
+
 /**
- * Splits text into chunks of roughly 45 to 72 words along line boundaries. A chunk is closed
- * at a blank line (a paragraph break) once it is big enough, or just before a line that would
- * push it past the maximum. Each chunk repeats the last few words of the one before it, and
- * remembers which lines of the file it came from.
+ * Decides which units go together: the first and last unit of each chunk. A chunk is closed at a
+ * blank unit (a paragraph break) once it is big enough, or just before a unit that would push it
+ * past the maximum. Each next chunk starts again a few words back, so that a sentence that sits
+ * on the border is in both. This is the whole chunking rule; `LineChunker` applies it to the
+ * lines of a text file and `chunkSections` to the sentences of a document.
+ */
+export function packUnits(
+  units: readonly PackUnit[],
+  settings: ChunkSettings,
+): { start: number; last: number }[] {
+  const { minWords, maxWords, overlapWords, maxChars } = settings;
+  const ranges: { start: number; last: number }[] = [];
+  const n = units.length;
+  let i = 0;
+  while (i < n) {
+    while (i < n && units[i]?.blank) i++;
+    if (i >= n) break;
+    const start = i;
+    let words = 0;
+    let chars = 0;
+    let j = i;
+    while (j < n) {
+      const u = units[j];
+      if (!u) break;
+      if (words >= minWords && u.blank) break;
+      if (words >= minWords && words + u.words > maxWords) break;
+      // Words are not enough for text without spaces, so the size in characters is capped too.
+      if (j > start && chars + u.text.length + 1 > maxChars) break;
+      words += u.words;
+      chars += u.text.length + 1;
+      j++;
+    }
+    let last = j - 1;
+    while (last > start && units[last]?.blank) last--;
+    ranges.push({ start, last });
+    if (!units.slice(j).some((u) => !u.blank)) break;
+    // Walk back from j to repeat a little of this chunk at the start of the next one.
+    let k = j;
+    let overlap = 0;
+    while (k > start + 1) {
+      const prev = units[k - 1];
+      if (!prev || overlap + prev.words > overlapWords || prev.text.length > maxChars / 4) break;
+      overlap += prev.words;
+      k--;
+    }
+    i = k;
+  }
+  return ranges;
+}
+
+/**
+ * Splits text into chunks of roughly 45 to 72 words along line boundaries (see `packUnits`).
+ * Each chunk remembers which lines of the file it came from.
  */
 export class LineChunker implements Chunker {
   readonly id: string;
@@ -99,31 +156,9 @@ export class LineChunker implements Chunker {
   }
 
   chunk(text: string): Chunk[] {
-    const { minWords, maxWords, overlapWords, maxChars } = this.settings;
     const units = toUnits(text, this.settings);
     const chunks: Chunk[] = [];
-    const n = units.length;
-    let i = 0;
-    while (i < n) {
-      while (i < n && units[i]?.blank) i++;
-      if (i >= n) break;
-      const start = i;
-      let words = 0;
-      let chars = 0;
-      let j = i;
-      while (j < n) {
-        const u = units[j];
-        if (!u) break;
-        if (words >= minWords && u.blank) break;
-        if (words >= minWords && words + u.words > maxWords) break;
-        // Words are not enough for text without spaces, so the size in characters is capped too.
-        if (j > start && chars + u.text.length + 1 > maxChars) break;
-        words += u.words;
-        chars += u.text.length + 1;
-        j++;
-      }
-      let last = j - 1;
-      while (last > start && units[last]?.blank) last--;
+    for (const { start, last } of packUnits(units, this.settings)) {
       const first = units[start];
       const end = units[last];
       if (!first || !end) break;
@@ -136,17 +171,6 @@ export class LineChunker implements Chunker {
         startLine: first.line,
         endLine: end.line,
       });
-      if (!units.slice(j).some((u) => !u.blank)) break;
-      // Walk back from j to repeat a little of this chunk at the start of the next one.
-      let k = j;
-      let overlap = 0;
-      while (k > start + 1) {
-        const prev = units[k - 1];
-        if (!prev || overlap + prev.words > overlapWords || prev.text.length > maxChars / 4) break;
-        overlap += prev.words;
-        k--;
-      }
-      i = k;
     }
     return chunks;
   }

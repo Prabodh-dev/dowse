@@ -12,6 +12,7 @@ import { SemanticSearcher } from '../search/semantic.js';
 import { collect, groupByFile } from '../search/group.js';
 import { HYBRID, hybridChunks } from '../search/hybrid.js';
 import { keywordChunks } from '../search/keyword.js';
+import { locationJson, locationSuffix } from '../search/location.js';
 import { DEFAULT_SEARCH_MODE } from '../search/mode.js';
 import { formatSnippet } from '../search/snippet.js';
 import { SEARCH_MODES, type ResultChunk, type SearchMode } from '../search/types.js';
@@ -43,8 +44,7 @@ function jsonResult(chunk: ResultChunk, rank: number, outcome: Outcome): Record<
     path: chunk.relPath,
     root: chunk.rootPath,
     absolutePath: chunk.absPath,
-    startLine: chunk.startLine,
-    endLine: chunk.endLine,
+    ...locationJson(chunk.location),
     score: Number(chunk.score.toFixed(digits)),
     snippet: formatSnippet(chunk.snippet, false),
     mode: outcome.mode,
@@ -59,8 +59,6 @@ function printHits(outcome: Outcome, relative: boolean, ctx: Context): void {
   const digits = outcome.mode === 'hybrid' ? 4 : 2;
   hits.forEach((hit, index) => {
     const shown = printable(relative ? hit.relPath : hit.absPath);
-    const lines =
-      hit.startLine === hit.endLine ? `${hit.startLine}` : `${hit.startLine}-${hit.endLine}`;
     let found = '';
     if (hit.ranks) {
       const parts = [
@@ -70,7 +68,7 @@ function printHits(outcome: Outcome, relative: boolean, ctx: Context): void {
       found = `; ${parts.join(', ')}`;
     }
     ctx.stdout.write(
-      `${String(index + 1).padStart(width)}. ${shown}:${lines}  (score ${hit.score.toFixed(digits)}${found})\n`,
+      `${String(index + 1).padStart(width)}. ${shown}${locationSuffix(hit.location)}  (score ${hit.score.toFixed(digits)}${found})\n`,
     );
     ctx.stdout.write(`${' '.repeat(width + 2)}${formatSnippet(hit.snippet, ctx.stdoutIsTTY)}\n`);
   });

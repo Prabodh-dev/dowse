@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  PlainTextExtractor,
-  defaultExtractors,
-  extractText,
-  looksBinary,
-} from '../src/extract/text.js';
+import { PlainTextExtractor, extractText, looksBinary } from '../src/extract/text.js';
 
 const ex = new PlainTextExtractor();
 const run = (relPath: string, data: Buffer) => ex.extract({ relPath, data });
@@ -72,13 +67,13 @@ describe('PlainTextExtractor', () => {
 });
 
 describe('extractText', () => {
-  it('uses the first extractor that handles the file', () => {
-    const result = extractText(defaultExtractors, { relPath: 'a.txt', data: Buffer.from('hi') });
+  it('uses the first extractor that handles the file', async () => {
+    const result = await extractText([ex], { relPath: 'a.txt', data: Buffer.from('hi') });
     expect(result).toEqual({ kind: 'text', text: 'hi' });
   });
 
-  it('says unsupported when no extractor is given', () => {
-    expect(extractText([], { relPath: 'a.txt', data: Buffer.from('hi') })).toEqual({
+  it('says unsupported when no extractor is given', async () => {
+    expect(await extractText([], { relPath: 'a.txt', data: Buffer.from('hi') })).toEqual({
       kind: 'skip',
       reason: 'unsupported',
     });
