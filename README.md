@@ -1,17 +1,18 @@
 # dowse
 
-dowse is meant to be a local-first, fully offline semantic search tool for your own files. You will point it at folders, it will index them on your machine, and you will search by meaning instead of exact words. Nothing leaves your computer.
+dowse is a local-first, fully offline search tool for your own files. You point it at folders, it indexes them on your machine, and you search by words, by meaning, or both. It reads text files, PDF files and Word (`.docx`) files, and tells you where each result is: a line range, a page or a heading. Nothing leaves your computer.
 
 ## Status
 
-What exists: `dowse index`, `dowse search` in three modes (keyword, semantic and hybrid), `dowse watch` to keep the index current, and `dowse model download` for the embedding model. Semantic and hybrid search need a small model that you download once; without it dowse falls back to keyword search.
+What exists: `dowse index`, `dowse search` in three modes (keyword, semantic and hybrid), `dowse watch` to keep the index current, `dowse model download` for the embedding model, PDF and Word documents, `dowse doctor`, `dowse status --json` and shell completion. Semantic and hybrid search need a small model that you download once; without it dowse falls back to keyword search.
 
 What does not exist yet:
 
-- PDF, Word and other document formats. Only plain text, markdown and source files are read.
+- OCR. A scanned PDF (pages that are pictures) has no text to read and is skipped, and the summary says so.
+- The old `.doc` format, PowerPoint, spreadsheets and other formats.
 - A published npm package. You run it from source for now.
 
-The measured spike that decided the first choices is in [docs/decisions](docs/decisions). The storage design is in [0002](docs/decisions/0002-phase-1-storage.md), and the embedding design, measurements and the model comparison are in [0003](docs/decisions/0003-embeddings-and-evaluation.md). The choice of the embedding runtime and of the chunk size, with the rules they were chosen by, is in [0004](docs/decisions/0004-embedding-runtime-and-chunks.md). The choice of hybrid search as the default, the cost of a search and the design of the watcher are in [0005](docs/decisions/0005-hybrid-search-and-watch.md).
+The measured spike that decided the first choices is in [docs/decisions](docs/decisions). The storage design is in [0002](docs/decisions/0002-phase-1-storage.md), and the embedding design, measurements and the model comparison are in [0003](docs/decisions/0003-embeddings-and-evaluation.md). The choice of the embedding runtime and of the chunk size, with the rules they were chosen by, is in [0004](docs/decisions/0004-embedding-runtime-and-chunks.md). The choice of hybrid search as the default, the cost of a search and the design of the watcher are in [0005](docs/decisions/0005-hybrid-search-and-watch.md). The choice of the PDF and Word libraries (by a rule written before the measurements), the safety limits, the schema change and the command line are in [0006](docs/decisions/0006-documents-and-cli.md).
 
 ## Run from source
 
@@ -27,16 +28,25 @@ Other scripts: `pnpm test`, `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, 
 
 ## Usage
 
+`dowse --help` lists every command, and `dowse <command> --help` shows its options, their defaults and two examples.
+
 ```
-dowse index <folder...> [--max-file-size 1m] [--no-embed] [--model minilm|bge-small]
-dowse search <query> [--mode keyword|semantic|hybrid] [--chunks] [--limit N] [--json] [--path <folder>]
-dowse watch [<folder...>] [--verbose] [--no-embed] [--debounce ms] [--rescan-every minutes]
-dowse model download [--model minilm|bge-small] [--yes]
-dowse model status
-dowse status
-dowse forget <folder>
-dowse forget --all [--yes]
+dowse index <folder...>      read text, PDF and Word files into the index (and embed them)
+dowse search <query>         keyword, semantic or hybrid search
+dowse watch [<folder...>]    keep the index current while it runs
+dowse model download         download an embedding model (the only command that uses the network)
+dowse model status           which models are installed, which one the index uses
+dowse status [--json]        what is indexed and where the data lives
+dowse doctor [--json]        check the installation and say what to do about a problem
+dowse forget <folder>        remove a folder (or --all) from the index
+dowse completion <shell>     print a completion script for bash, zsh, fish or powershell
 ```
+
+**First run, in order.** `dowse model download` (once, optional: without a model only keyword search works), `dowse index ~/notes ~/papers`, `dowse search "quarterly budget"`. Add `dowse watch` in a terminal you leave open if you want the index kept current. If anything looks wrong, `dowse doctor`.
+
+**Completion.** For bash: `dowse completion bash > ~/.local/share/bash-completion/completions/dowse`. The other shells print their script the same way (`zsh`, `fish`, `powershell`); put it where that shell loads completions from, or in its profile.
+
+**Exit codes.** 0 success (also "no results"), 1 failure (a problem the message explains, and `dowse doctor` when it finds a problem), 2 the command line was wrong (unknown command or option, a bad value; the message suggests the closest command or option), 130 stopped with Ctrl+C. Errors are one line, with what to do next. `DOWSE_DEBUG=1` adds a stack trace. Output has no colour unless it is a terminal; `NO_COLOR` or `--no-color` turn colour off.
 
 A real run on four short notes (paths shortened, model already downloaded). Keyword search finds nothing for "automobile" because no note contains the word. Semantic and hybrid search find the note about brakes anyway, and a query with words that do appear gets both rankings in the hybrid line:
 
@@ -73,7 +83,15 @@ Hybrid search (keyword and meaning, model minilm, 4 chunks)
 
 In keyword mode the words are combined with AND. Put words in double quotes to match a phrase, and end a word with `*` to match a prefix. There is no stemming, so `budgets` does not match `budget`. In semantic mode the score is the cosine similarity between the query and the passage (it can be negative), and every indexed passage is compared, so there is always an answer; a low score means a weak match. Hybrid scores are sums of `1/(60+rank)` and only mean something compared with each other. Exit codes: 0 on success (including no results), 2 for wrong usage, 1 for any other error. Set `DOWSE_DEBUG=1` to see a stack trace.
 
-`--json` prints an array in all modes with stable fields (`rank`, `path`, `root`, `absolutePath`, `startLine`, `endLine`, `score`, `snippet`) plus `mode`. Semantic and hybrid hits also carry `model`, and hybrid hits carry `ranks` (`keyword` and `semantic`, `null` when that search did not return the result).
+**`--json`** prints an array in all modes with these fields: `rank`, `path`, `root`, `absolutePath`, `startLine`, `endLine`, `location`, `score`, `snippet` and `mode`. Semantic and hybrid hits also carry `model`, and hybrid hits carry `ranks` (`keyword` and `semantic`, `null` when that search did not return the result). `startLine` and `endLine` are the line range for text files, as before, and `null` for PDF and Word files. `location` says where the passage is, by kind:
+
+```
+{ "kind": "lines", "startLine": 10, "endLine": 14 }          a text file
+{ "kind": "page", "page": 3 }                                 a PDF
+{ "kind": "heading", "path": ["Budget", "Q2"] }               a Word file ([] before the first heading)
+```
+
+In the normal output the same location follows the file name: `notes.md:10-14`, `report.pdf p. 3`, `plan.docx > Budget > Q2`.
 
 ### Keeping the index current: `dowse watch`
 
@@ -125,11 +143,47 @@ It prints the host, the files, the size and the destination first and asks for c
 
 **Cost of one search.** Every `dowse search --mode semantic` or `--mode hybrid` is a new process. It has to load the model and read all the vectors from SQLite before it can answer. On the test machine (4 cores, Linux, Node 22.23.5) a search took 0.29 s with 1,000 chunks, 0.33 s with 10,000 and 0.50 s with 50,000, measured with random stand-in vectors and the real model; about 0.19 s of that is loading the model, and at 50,000 chunks reading the vectors takes about 0.2 s. Hybrid costs about the same as semantic (0.29 s, 0.33 s and 0.48 s at the same sizes), because the semantic half dominates; keyword search alone takes about 0.065 s and does not load any of this. Windows and macOS were not measured. See [0003](docs/decisions/0003-embeddings-and-evaluation.md).
 
+## PDF and Word documents
+
+`dowse index` and `dowse watch` read `.pdf` and `.docx` files next to the text files, with the same ignore rules. A passage from a PDF is found by its page, one from a Word file by its heading path (`Introduction > Scope`). Passages never cross a page or a heading, and are cut at sentence ends where they can be. A real run on a folder with a note, a PDF, a Word file and a scanned PDF (model already downloaded, paths shortened):
+
+```
+$ dowse index --verbose .
+Indexing /home/me/papers
+  added 4, updated 0, unchanged 0, removed 0
+  skipped 1: no text layer (scanned) 1
+    scanned.pdf  (no text layer (scanned))
+  done in 0.15 s
+Index now holds 4 files in 12 chunks.
+Embedding 12 chunks with minilm (q8)
+  embedded 12 chunks in 0.1 s (150.0 chunks/s)
+
+$ dowse search --mode keyword scaffolding
+1. headings.docx > Budget > Q2  (score 2.96)
+   Q2 The second quarter needs timber, paint and two days of [scaffolding]. Order seasoned oak planks…
+
+$ dowse search --mode semantic what does the second quarter cost for building work
+Semantic search (model minilm, 12 chunks)
+1. headings.docx > Budget > Q2  (score 0.41)
+2. report.pdf p. 1  (score 0.17)
+3. notes.md:1-3  (score 0.05)
+...
+```
+
+What is skipped, and why you are told:
+
+- **Scanned PDFs.** dowse does not do OCR. A PDF whose pages have no text layer is skipped as "no text layer (scanned)", counted in the summary, and listed with `--verbose`. A PDF that has some text pages and some scanned ones is indexed for the text pages only.
+- **Password-protected files** (an encrypted PDF, an encrypted Word file) are skipped as "password protected". dowse never asks for a password.
+- **Corrupt or incomplete files** are skipped as "corrupt or incomplete". `dowse watch` tries a file that looks cut short again after the next quiet period (up to 3 times), because it may still be being copied.
+- **Limits.** A PDF or Word file bigger than 50 MiB, a PDF with more than 2,000 pages (`--max-pages`), a Word file that unpacks to more than 200 MiB or compresses suspiciously well (a zip bomb), and a file that takes more than 60 seconds to read (`--doc-timeout`) are skipped, as "too large", "too many pages", "too large when unpacked" and "timed out". `--max-file-size` sets one cap for every file when you give it. The reasons for these numbers, and what each was tested with, are in [0006](docs/decisions/0006-documents-and-cli.md).
+
+Documents are read in a separate thread, and nothing in them is run. The PDF and Word libraries load only when there is a document to read, so indexing a folder of text files does not touch them. A change of the reader or of the passage settings in a new version of dowse makes the next `dowse index` read the affected files again, and says so. Text order in PDFs follows the page's content, which for unusual layouts (some two-column pages) may not be reading order.
+
 ## What is indexed and what is never indexed
 
-Indexed: files that decode as UTF-8 text (plain text, markdown, source code), up to 1 MiB each by default (`--max-file-size` changes the cap).
+Indexed: files that decode as UTF-8 text (plain text, markdown, source code), up to 1 MiB each by default, and PDF and Word files, up to 50 MiB each by default (`--max-file-size` changes the cap).
 
-Skipped and counted in the summary: binary files (a NUL byte in the first 8 KiB), known non-text formats such as PDF and images, files over the size cap, files that are not valid UTF-8, unreadable files, and symbolic links (never followed).
+Skipped and counted in the summary (`--verbose` lists them): binary files (a NUL byte in the first 8 KiB), known non-text formats such as images and the old `.doc`, files over the size cap, files that are not valid UTF-8, unreadable files, symbolic links (never followed), and the document cases above.
 
 Files matched by a `.gitignore` (nested ones too) or a `.dowseignore` (same syntax) are not indexed.
 
@@ -137,9 +191,37 @@ These are never indexed, whatever the ignore files say, and there is no option t
 
 `.git`, `node_modules`, `dist`, `build`, `.venv`, `__pycache__`, `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `id_ed25519*`, `.ssh`, `.aws`, `.npmrc`, `credentials*`, `*.kdbx`, `.netrc`.
 
+## Checking the installation: `dowse doctor`
+
+```
+$ dowse doctor
+OK      node: Node.js 22.23.5 (dowse needs >=22.16.0)
+OK      data-folder: /home/me/.local/share/dowse exists and can be written
+OK      data-permissions: mode 755; other users cannot change it
+OK      disk: 42.67 GiB free next to the data folder
+OK      database: opens fine, schema version 3, 4 files, 12 chunks
+OK      integrity: SQLite quick check passed
+OK      model: installed: minilm, bge-small; the index uses 'minilm'
+OK      vectors: all 12 passages are embedded
+OK      watcher: no watcher is running
+OK      documents: the PDF and Word readers load and read a built-in sample
+Everything that matters is fine.
+```
+
+One line per check: `OK`, `NOTE` (worth knowing, nothing to fix, for example no model installed) or `PROBLEM` with `->` and what to do. The exit code is 1 when there is a `PROBLEM`, otherwise 0. `--json` prints `{"ok": true, "checks": [{"id", "status", "message", "fix"}]}`. `dowse status --json` prints the facts of `dowse status` (data folder, database, schema version, files, chunks, embeddings, the model, folders, the watcher) as one object.
+
+## Troubleshooting
+
+- **"no embedding model is installed"** for semantic search: run `dowse model download`. Keyword search works without it, and plain `dowse search` falls back to keyword.
+- **The index uses a model that is not installed** (`doctor` says so): run the `dowse model download --model <name>` it names, or index with `--model` to switch (everything is embedded again).
+- **A PDF is missing from the results.** Run `dowse index --verbose <folder>`: a scanned PDF (no OCR), a password-protected one, a corrupt one or one over a limit is listed with its reason.
+- **"a watcher is running"**: only one `dowse watch` runs at a time and `index` and `forget` wait for it to stop (Ctrl+C in its terminal). A lock left by a crashed watcher is replaced automatically; `doctor` reports it.
+- **Linux: `npm install` downloads about 260 MiB of GPU libraries** that dowse does not use. Set `ONNXRUNTIME_NODE_INSTALL=skip` before installing (see "Installing from a tarball").
+- **The index file is damaged** (`doctor` says the database cannot be opened or fails its check): move `dowse.db` away from the data folder and index again; the files themselves are never changed.
+
 ## Privacy
 
-Everything stays on your machine. The only network requests dowse ever makes happen when you run `dowse model download`, and they go to one host, `huggingface.co` (the file may be served from its download network after a redirect; each hop must be https). `dowse index`, `dowse search` and `dowse watch` never make a network request: the embedding model is loaded only from the local models folder, and remote loading is switched off in the library. A lint rule forbids network modules and `fetch` everywhere in `src/` except the one file that downloads the model. (`npm install` of dowse itself downloads GPU libraries on Linux x64 through a dependency's install script; see the section on installing.) The `Model` workflow is built to run index and search with every network call blocked on Linux, Windows and macOS; so far that check has only been run on Linux.
+Everything stays on your machine. The only network requests dowse ever makes happen when you run `dowse model download`, and they go to one host, `huggingface.co` (the file may be served from its download network after a redirect; each hop must be https). `dowse index`, `dowse search`, `dowse watch`, `dowse doctor` and the document readers never make a network request: the embedding model is loaded only from the local models folder, and remote loading is switched off in the library. A lint rule forbids network modules and `fetch` everywhere in `src/` except the one file that downloads the model. (`npm install` of dowse itself downloads GPU libraries on Linux x64 through a dependency's install script; see the section on installing.) The `Model` workflow is built to run index and search with every network call blocked on Linux, Windows and macOS; so far that check has only been run on Linux.
 
 The index is one SQLite file in the data folder:
 
@@ -162,9 +244,9 @@ Two cheaper runtimes were measured instead and rejected by a rule written before
 
 `pnpm verify:pack` installs the tarball with plain `npm install` and checks that nothing was compiled, that only `onnxruntime-node` and `protobufjs` ran an install script, that npm contacted nothing but the registry (and, on Linux x64, `api.nuget.org`), that `ONNXRUNTIME_NODE_INSTALL=skip` really avoids the download, that `node_modules` stays under 1,000 MiB, and that keyword-only commands never load the ONNX runtime. Under pnpm, `ignoredBuiltDependencies` in `package.json` stops pnpm from running any of these scripts. Platforms without a prebuilt binary are not supported.
 
-## Planned pipeline
+## Pipeline
 
-1. Walk the chosen folders and read text from supported file types. (done)
+1. Walk the chosen folders and read text from supported file types: text, PDF and Word. (done)
 2. Split the text into chunks. (done)
 3. Store chunks in a local SQLite database with keyword search. (done)
 4. Turn each chunk into a vector with a small embedding model running on the CPU. (done, needs the downloaded model)
