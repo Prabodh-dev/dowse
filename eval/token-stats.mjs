@@ -9,7 +9,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { LineChunker, CHUNK_SETTINGS } from '../dist/chunk/lines.js';
 import { walk } from '../dist/crawl/walk.js';
-import { defaultExtractors, extractText } from '../dist/extract/text.js';
+import { PlainTextExtractor, extractText } from '../dist/extract/text.js';
 import { loadTokenCounter, parseChunkSettings } from './tokens.mjs';
 
 const [modelFolder, ...folders] = process.argv.slice(2);
@@ -24,6 +24,8 @@ const settings = process.env.DOWSE_CHUNK
   ? parseChunkSettings(process.env.DOWSE_CHUNK)
   : CHUNK_SETTINGS;
 const chunker = new LineChunker(settings);
+// The corpus is plain text, so only the plain text reader is used (no PDF or Word reader starts).
+const extractors = [new PlainTextExtractor()];
 
 const report = [];
 for (const folder of folders) {
@@ -32,7 +34,7 @@ for (const folder of folders) {
   for await (const event of walk({ root, maxFileSize: 1024 * 1024 })) {
     if (event.kind !== 'file') continue;
     const data = await readFile(event.absPath);
-    const extracted = extractText(defaultExtractors, { relPath: event.relPath, data });
+    const extracted = await extractText(extractors, { relPath: event.relPath, data });
     if (extracted.kind === 'skip') continue;
     for (const chunk of chunker.chunk(extracted.text)) {
       lengths.push(countTokens(chunk.text));

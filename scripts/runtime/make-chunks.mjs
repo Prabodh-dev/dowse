@@ -16,15 +16,16 @@ const dist = (file) =>
   pathToFileURL(path.resolve(import.meta.dirname, '..', '..', 'dist', file)).href;
 const { LineChunker } = await import(dist('chunk/lines.js'));
 const { walk } = await import(dist('crawl/walk.js'));
-const { defaultExtractors, extractText } = await import(dist('extract/text.js'));
+const { PlainTextExtractor, extractText } = await import(dist('extract/text.js'));
 
 const root = path.resolve(folder);
 const chunker = new LineChunker();
+const extractors = [new PlainTextExtractor()];
 const all = [];
 for await (const event of walk({ root, maxFileSize: 1024 * 1024 })) {
   if (event.kind !== 'file') continue;
   const data = await readFile(event.absPath);
-  const extracted = extractText(defaultExtractors, { relPath: event.relPath, data });
+  const extracted = await extractText(extractors, { relPath: event.relPath, data });
   if (extracted.kind === 'skip') continue;
   for (const chunk of chunker.chunk(extracted.text)) all.push(chunk.text);
 }
