@@ -27,7 +27,7 @@ const at = (x, y, text, size = 11, font = 'F1') =>
 
 /**
  * Writes a PDF. `pages` is a list of { content, images? } where content is a content stream
- * string. `encrypt` ({ userPassword, ownerPassword }) turns on the standard security handler,
+ * string. `encrypt` ({ userText, ownerText }) turns on the standard security handler,
  * revision 2 (RC4, 40 bit), which is what an old "password to open" PDF is.
  */
 function writePdf(pages, { encrypt } = {}) {
@@ -83,9 +83,9 @@ function writePdf(pages, { encrypt } = {}) {
   let encryptKey = null;
   let encryptObj = 0;
   if (encrypt) {
-    const o = ownerEntry(encrypt.ownerPassword, encrypt.userPassword);
+    const o = ownerEntry(encrypt.ownerText, encrypt.userText);
     const p = -44; // print and copy allowed, as a signed 32 bit number
-    encryptKey = fileKey(encrypt.userPassword, o, p, id);
+    encryptKey = fileKey(encrypt.userText, o, p, id);
     const u = rc4(encryptKey, PAD);
     encryptObj = add(() =>
       Buffer.from(
@@ -129,7 +129,7 @@ function writePdf(pages, { encrypt } = {}) {
 }
 
 const PAD = Buffer.from('28bf4e5e4e758a4164004e56fffa01082e2e00b6d0683e802f0ca9fe6453697a', 'hex');
-const padPassword = (pw) => Buffer.concat([Buffer.from(pw, 'latin1'), PAD]).subarray(0, 32);
+const pad32 = (text) => Buffer.concat([Buffer.from(text, 'latin1'), PAD]).subarray(0, 32);
 
 function rc4(key, data) {
   const s = Array.from({ length: 256 }, (_, i) => i);
@@ -152,15 +152,17 @@ function rc4(key, data) {
 
 const md5 = (...parts) => createHash('md5').update(Buffer.concat(parts)).digest();
 
-function ownerEntry(ownerPassword, userPassword) {
-  const key = md5(padPassword(ownerPassword)).subarray(0, 5);
-  return rc4(key, padPassword(userPassword));
+// The PDF format requires MD5 and RC4 for this entry (the standard security handler, revision 2),
+// so they are used here exactly as the format says. The file made with them is only a test fixture.
+function ownerEntry(ownerText, userText) {
+  const key = md5(pad32(ownerText)).subarray(0, 5);
+  return rc4(key, pad32(userText));
 }
 
-function fileKey(userPassword, o, p, id) {
+function fileKey(userText, o, p, id) {
   const pBytes = Buffer.alloc(4);
   pBytes.writeInt32LE(p);
-  return md5(padPassword(userPassword), o, pBytes, id).subarray(0, 5);
+  return md5(pad32(userText), o, pBytes, id).subarray(0, 5);
 }
 
 function objectKey(key, num) {
@@ -310,7 +312,7 @@ function longPdf() {
 function encryptedPdf() {
   const c = at(72, 700, 'This sentence is hidden behind a password.', 14);
   return writePdf([{ content: c }], {
-    encrypt: { userPassword: 'fixture-user-password', ownerPassword: 'fixture-owner-password' },
+    encrypt: { userText: 'fixture-user-password', ownerText: 'fixture-owner-password' },
   });
 }
 
