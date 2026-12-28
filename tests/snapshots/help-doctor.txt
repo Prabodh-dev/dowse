@@ -1,0 +1,13 @@
+Check the installation and say what to do about any problem
+
+Usage: dowse doctor [options]
+
+Options:
+  --json
+      Print every check as JSON
+  --no-color
+      Print without colour (the NO_COLOR variable does the same)
+
+Examples:
+  dowse doctor
+  dowse doctor --json

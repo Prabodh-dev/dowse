@@ -17,6 +17,8 @@ export interface Context {
   stderr: Output;
   stdoutIsTTY: boolean;
   stdinIsTTY: boolean;
+  /** Set when --no-color was on the command line. */
+  noColor?: boolean;
   /** Asks a yes/no question on the terminal. Only called when stdinIsTTY is true. */
   confirm(question: string): Promise<boolean>;
   /** Set when the user presses Ctrl+C; long jobs stop at the next safe point. */

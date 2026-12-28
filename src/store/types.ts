@@ -132,6 +132,8 @@ export interface Store {
   /** `ftsQuery` must come from buildFtsQuery. */
   search(ftsQuery: string, options: SearchOptions): SearchHit[];
   stats(): StoreStats;
+  /** SQLite's quick integrity check: 'ok', or the first problem it found. */
+  quickCheck(): string;
 
   getMeta(key: string): string | null;
   setMeta(key: string, value: string): void;

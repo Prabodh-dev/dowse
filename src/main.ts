@@ -7,48 +7,56 @@ import { runSearch } from './commands/search.js';
 import { runStatus } from './commands/status.js';
 import { runWatch } from './commands/watch.js';
 import { readPackage } from './pkg.js';
+import { runCompletion } from './commands/completion.js';
+import { runDoctor } from './commands/doctor.js';
+import { commandHelp, topLevelHelp } from './cli/help.js';
+import { COMMAND_WORDS, findCommand } from './cli/spec.js';
+import { closest } from './cli/suggest.js';
 
-export const USAGE = `dowse - local-first, offline search for your own files
+const HELP_FLAGS = new Set(['--help', '-h']);
 
-Usage:
-  dowse index [--max-file-size <size>] [--no-embed] [--model <name>] <folder>...
-                       Read the text files in the folders into the local index, and
-                       embed them if an embedding model is installed
-  dowse search [--mode keyword|semantic|hybrid] [--chunks] [--limit N] [--json]
-               [--path <folder>] <query>
-                       Hybrid search (the default) combines keyword and semantic search; it
-                       needs a downloaded model and is a keyword search without one. Keyword:
-                       every word must match; "in quotes" is a phrase; conf* is a prefix.
-                       Semantic search finds text by meaning. One result per file, or every
-                       matching passage with --chunks.
-  dowse watch [--verbose] [--no-embed] [<folder>...]
-                       Keep the index current while it runs (Ctrl+C stops it). Without
-                       folders it watches every indexed folder; with folders it indexes
-                       them first. Only one watcher runs at a time.
-  dowse model download [--model minilm|bge-small] [--yes]
-                       Download an embedding model (the only command that uses the network)
-  dowse model status   Show which models are installed and which one the index uses
-  dowse status         Show what is indexed and where the data lives
-  dowse forget <folder>
-  dowse forget --all [--yes]
-                       Remove a folder (or everything) from the index
-  dowse --version      Print the version
-  dowse --help         Print this message
+/** Removes --no-color wherever it stands (but not after a bare --, which is query text). */
+function takeNoColor(argv: readonly string[]): { args: string[]; noColor: boolean } {
+  const stop = argv.indexOf('--');
+  const end = stop === -1 ? argv.length : stop;
+  const args = argv.filter((a, i) => !(i < end && a === '--no-color'));
+  return { args, noColor: args.length !== argv.length };
+}
 
-Everything stays on this computer. Only 'dowse model download' uses the network. Set DOWSE_HOME to keep the data somewhere else.
-Exit codes: 0 success, 1 error, 2 bad usage.
-`;
+function showHelp(words: readonly string[], ctx: Context): number {
+  const spec = findCommand(words);
+  if (!spec) {
+    ctx.stdout.write(topLevelHelp());
+    return 0;
+  }
+  ctx.stdout.write(commandHelp(spec));
+  if (words[0] === 'model' && words[1] !== 'download' && words[1] !== 'status') {
+    const other = findCommand(['model', 'status']);
+    if (other) ctx.stdout.write(`\n${commandHelp(other)}`);
+  }
+  return 0;
+}
 
-export async function run(argv: readonly string[], ctx: Context): Promise<number> {
-  const [command, ...rest] = argv;
+export async function run(argv: readonly string[], context: Context): Promise<number> {
+  const { args, noColor } = takeNoColor(argv);
+  const ctx: Context = noColor ? { ...context, noColor: true } : context;
+  const [command, ...rest] = args;
   try {
+    if (command === undefined || command === '--help' || command === '-h') {
+      ctx.stdout.write(topLevelHelp());
+      return 0;
+    }
+    if (command === 'help')
+      return showHelp(
+        rest.filter((w) => !w.startsWith('-')),
+        ctx,
+      );
+    if (command !== '--version' && command !== '-v' && rest.some((a) => HELP_FLAGS.has(a))) {
+      if (COMMAND_WORDS.includes(command)) {
+        return showHelp([command, ...rest.filter((w) => !w.startsWith('-'))], ctx);
+      }
+    }
     switch (command) {
-      case undefined:
-      case '--help':
-      case '-h':
-      case 'help':
-        ctx.stdout.write(USAGE);
-        return 0;
       case '--version':
       case '-v':
         ctx.stdout.write(`${readPackage().version}\n`);
@@ -65,10 +73,23 @@ export async function run(argv: readonly string[], ctx: Context): Promise<number
         return await runForget(rest, ctx);
       case 'watch':
         return await runWatch(rest, ctx);
-      default:
-        throw new UsageError(`unknown command '${command}'. Run 'dowse --help' for usage.`);
+      case 'doctor':
+        return await runDoctor(rest, ctx);
+      case 'completion':
+        return await runCompletion(rest, ctx);
+      default: {
+        const near = closest(command, [...COMMAND_WORDS, 'help']);
+        throw new UsageError(
+          `unknown command '${command}'.${near ? ` Did you mean '${near}'?` : ''} Run 'dowse --help' for the list.`,
+        );
+      }
     }
   } catch (error) {
+    if (error instanceof UsageError && command && COMMAND_WORDS.includes(command)) {
+      if (!/usage:/i.test(error.message)) {
+        error.message = `${error.message} (see: dowse ${command} --help)`;
+      }
+    }
     return report(error, ctx);
   }
 }

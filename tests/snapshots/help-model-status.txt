@@ -1,0 +1,10 @@
+Show which models are installed and which one the index uses
+
+Usage: dowse model status
+
+Options:
+  --no-color
+      Print without colour (the NO_COLOR variable does the same)
+
+Examples:
+  dowse model status

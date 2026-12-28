@@ -1,0 +1,26 @@
+Read the files in folders into the index (text, PDF and Word)
+
+Usage: dowse index [options] <folder>...
+
+Arguments:
+  <folder>  A folder to index; it is searched recursively
+
+Options:
+  --max-file-size <size>
+      Skip files bigger than this (500k, 2m, 1g); applies to every file (default: 1m for text files, 50m for PDF and Word files)
+  --max-pages <n>
+      Skip PDF files with more pages than this (default: 2000)
+  --doc-timeout <seconds>
+      Give up on a PDF or Word file that takes longer than this to read (default: 60)
+  --no-embed
+      Index the words only; make no embeddings
+  --model <minilm|bge-small>
+      The installed model to embed with (default: the model the index already uses, else minilm)
+  --verbose
+      List every file that was skipped, with the reason
+  --no-color
+      Print without colour (the NO_COLOR variable does the same)
+
+Examples:
+  dowse index ~/notes ~/papers
+  dowse index --no-embed --verbose ./reports

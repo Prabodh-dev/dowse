@@ -413,7 +413,7 @@ describe('roots, status and forget', () => {
 
 describe('cli behaviour', () => {
   it('prints help and the version', async () => {
-    expect((await run(['--help'])).stdout).toContain('dowse index');
+    expect((await run(['--help'])).stdout).toContain('  index ');
     expect((await run([])).code).toBe(0);
     expect((await run(['--version'])).stdout).toMatch(/^\d+\.\d+\.\d+/);
   });

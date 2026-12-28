@@ -1,0 +1,10 @@
+Print a tab-completion script for your shell
+
+Usage: dowse completion <bash|zsh|fish|powershell>
+
+Arguments:
+  <shell>  bash, zsh, fish or powershell
+
+Examples:
+  dowse completion bash > ~/.local/share/bash-completion/completions/dowse
+  dowse completion powershell >> $PROFILE

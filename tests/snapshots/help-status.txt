@@ -1,0 +1,13 @@
+Show what is indexed and where the data lives
+
+Usage: dowse status [options]
+
+Options:
+  --json
+      Print the same facts as JSON
+  --no-color
+      Print without colour (the NO_COLOR variable does the same)
+
+Examples:
+  dowse status
+  dowse status --json

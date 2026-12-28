@@ -1,0 +1,23 @@
+dowse - local-first, offline search for your own files
+
+Usage: dowse <command> [options]
+
+Commands:
+  index           Read the files in folders into the index (text, PDF and Word)
+  search          Search the index (keyword, semantic or hybrid)
+  watch           Keep the index current while it runs (Ctrl+C stops it)
+  model download  Download an embedding model (the only command that uses the network)
+  model status    Show which models are installed and which one the index uses
+  status          Show what is indexed and where the data lives
+  doctor          Check the installation and say what to do about any problem
+  forget          Remove a folder, or everything, from the index
+  completion      Print a tab-completion script for your shell
+
+Run `dowse <command> --help` for the options and examples of one command.
+
+Everything stays on this computer. Only `dowse model download` uses the network.
+Set DOWSE_HOME to keep the data somewhere else.
+Exit codes: 0 success, 1 failure, 2 wrong command line.
+
+  dowse --version      Print the version
+  dowse --help         Print this message

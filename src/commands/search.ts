@@ -12,6 +12,7 @@ import { SemanticSearcher } from '../search/semantic.js';
 import { collect, groupByFile } from '../search/group.js';
 import { HYBRID, hybridChunks } from '../search/hybrid.js';
 import { keywordChunks } from '../search/keyword.js';
+import { useColor } from '../cli/color.js';
 import { locationJson, locationSuffix } from '../search/location.js';
 import { DEFAULT_SEARCH_MODE } from '../search/mode.js';
 import { formatSnippet } from '../search/snippet.js';
@@ -70,7 +71,7 @@ function printHits(outcome: Outcome, relative: boolean, ctx: Context): void {
     ctx.stdout.write(
       `${String(index + 1).padStart(width)}. ${shown}${locationSuffix(hit.location)}  (score ${hit.score.toFixed(digits)}${found})\n`,
     );
-    ctx.stdout.write(`${' '.repeat(width + 2)}${formatSnippet(hit.snippet, ctx.stdoutIsTTY)}\n`);
+    ctx.stdout.write(`${' '.repeat(width + 2)}${formatSnippet(hit.snippet, useColor(ctx))}\n`);
   });
 }
 
