@@ -1,0 +1,3 @@
+# What the extracted text of this document must contain.
+required: tide gauge readings week high mark low mark observer first second third fourth ines tobias wren north pier second observer
+phrases: readings above four metres | first 4 2 0 6 ines | fourth 4 8 0 3 ines
