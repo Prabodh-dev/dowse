@@ -1,0 +1,28 @@
+Keep the index current while it runs (Ctrl+C stops it)
+
+Usage: dowse watch [options] [<folder>...]
+
+Arguments:
+  <folder>  Folders to index and watch; without any, every indexed folder is watched
+
+Options:
+  --max-file-size <size>
+      Skip files bigger than this (500k, 2m, 1g); applies to every file (default: 1m for text files, 50m for PDF and Word files)
+  --max-pages <n>
+      Skip PDF files with more pages than this (default: 2000)
+  --doc-timeout <seconds>
+      Give up on a PDF or Word file that takes longer than this to read (default: 60)
+  --no-embed
+      Index the words only; make no embeddings
+  --verbose
+      Print every change and every skipped file
+  --debounce <ms>
+      How long a file must be quiet before it is read (default: 500)
+  --rescan-every <minutes>
+      Also scan the folders again this often (default: never)
+  --no-color
+      Print without colour (the NO_COLOR variable does the same)
+
+Examples:
+  dowse watch ~/notes
+  dowse watch --verbose --rescan-every 30

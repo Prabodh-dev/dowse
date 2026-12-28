@@ -2,6 +2,7 @@ import { parseArgs, type ParseArgsConfig } from 'node:util';
 import type { Context } from '../context.js';
 import { DB_FILE_NAME, dataDir } from '../paths.js';
 import { CliError, UsageError } from '../errors.js';
+import { closest } from '../cli/suggest.js';
 import { runningWatcher } from '../watch/lock.js';
 import path from 'node:path';
 import { defaultProvider } from '../embed/provider.js';
@@ -22,7 +23,16 @@ export function parse<T extends ParseArgsConfig>(args: string[], config: T) {
   try {
     return parseArgs({ ...config, args, strict: true, allowPositionals: true });
   } catch (error) {
-    throw new UsageError(error instanceof Error ? error.message : String(error));
+    const text = error instanceof Error ? error.message : String(error);
+    const unknown = /^Unknown option '([^']+)'/.exec(text);
+    if (unknown?.[1]) {
+      const flag = unknown[1];
+      const known = Object.keys(config.options ?? {}).map((k) => `--${k}`);
+      const near = flag.startsWith('--') ? closest(flag, known) : undefined;
+      throw new UsageError(`unknown option '${flag}'.${near ? ` Did you mean '${near}'?` : ''}`);
+    }
+    // parseArgs words its other errors in several lines; keep the first sentence.
+    throw new UsageError(text.split('. To specify')[0] ?? text);
   }
 }
 

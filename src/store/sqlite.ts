@@ -362,6 +362,11 @@ export class SqliteStore implements Store {
     };
   }
 
+  quickCheck(): string {
+    const rows = this.db.pragma('quick_check(1)') as { quick_check: string }[];
+    return rows[0]?.quick_check ?? 'no answer';
+  }
+
   getMeta(key: string): string | null {
     const row = this.db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as
       { value: string } | undefined;

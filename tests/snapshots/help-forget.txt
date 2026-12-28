@@ -1,0 +1,18 @@
+Remove a folder, or everything, from the index
+
+Usage: dowse forget <folder> | dowse forget --all [--yes]
+
+Arguments:
+  <folder>  An indexed folder; its files stay where they are
+
+Options:
+  --all
+      Remove every folder and every embedding
+  --yes
+      With --all: do not ask for confirmation
+  --no-color
+      Print without colour (the NO_COLOR variable does the same)
+
+Examples:
+  dowse forget ~/old-notes
+  dowse forget --all --yes

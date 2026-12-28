@@ -1,0 +1,24 @@
+Search the index (keyword, semantic or hybrid)
+
+Usage: dowse search [options] <query>
+
+Arguments:
+  <query>  Words to look for; "in quotes" is a phrase and conf* is a prefix
+
+Options:
+  --mode <keyword|semantic|hybrid>
+      How to search; semantic and hybrid need an installed model (default: hybrid, or keyword when no model is installed)
+  --limit, -n <n>
+      Show at most this many results (default: 10)
+  --chunks
+      Show every matching passage instead of one result per file
+  --path <folder>
+      Only search files under this folder
+  --json
+      Print the results as JSON (see the README for the fields)
+  --no-color
+      Print without colour (the NO_COLOR variable does the same)
+
+Examples:
+  dowse search "quarterly budget"
+  dowse search --mode keyword --json --limit 5 ferry

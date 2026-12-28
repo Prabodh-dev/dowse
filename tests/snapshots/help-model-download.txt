@@ -1,0 +1,15 @@
+Download an embedding model (the only command that uses the network)
+
+Usage: dowse model download [options]
+
+Options:
+  --model <minilm|bge-small>
+      Which model to download (default: minilm)
+  --yes
+      Do not ask for confirmation
+  --no-color
+      Print without colour (the NO_COLOR variable does the same)
+
+Examples:
+  dowse model download
+  dowse model download --model bge-small --yes

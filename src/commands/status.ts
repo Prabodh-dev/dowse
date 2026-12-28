@@ -7,8 +7,9 @@ import { stamp } from '../watch/watcher.js';
 import { dbPathFor, formatBytes, homeFor, parse } from './shared.js';
 
 export async function runStatus(args: string[], ctx: Context): Promise<number> {
-  const { positionals } = parse(args, { options: {} });
-  if (positionals.length > 0) throw new UsageError('usage: dowse status');
+  const { values, positionals } = parse(args, { options: { json: { type: 'boolean' } } });
+  if (positionals.length > 0) throw new UsageError('usage: dowse status [--json]');
+  const json = values.json === true;
 
   const dbPath = dbPathFor(ctx);
   let exists = true;
@@ -33,7 +34,27 @@ export async function runStatus(args: string[], ctx: Context): Promise<number> {
     for (const [k, v] of rows) ctx.stdout.write(`${`${k}:`.padEnd(width)}${v}\n`);
   };
 
+  const watcherJson = watcher
+    ? {
+        running: true,
+        pid: watcher.pid,
+        startedAt: new Date(watcher.startedAt).toISOString(),
+        folders: watcher.folders,
+      }
+    : { running: false };
+
   if (!exists) {
+    if (json) {
+      const empty = {
+        dataFolder: homeFor(ctx),
+        database: dbPath,
+        indexed: false,
+        watcher: watcherJson,
+        node: process.version,
+      };
+      ctx.stdout.write(`${JSON.stringify(empty, null, 2)}\n`);
+      return 0;
+    }
     // Do not create anything just to report that nothing is there.
     rows.push(['Indexed', 'nothing yet (run: dowse index <folder>)'], ['Node.js', process.version]);
     lines();
@@ -44,6 +65,32 @@ export async function runStatus(args: string[], ctx: Context): Promise<number> {
   try {
     const s = store.stats();
     const when = (t: number | null): string => (t === null ? 'never' : new Date(t).toISOString());
+    if (json) {
+      const iso = (t: number | null): string | null =>
+        t === null ? null : new Date(t).toISOString();
+      const out = {
+        dataFolder: homeFor(ctx),
+        database: dbPath,
+        indexed: true,
+        databaseBytes: s.dbBytes,
+        schemaVersion: s.schemaVersion,
+        files: s.files,
+        chunks: s.chunks,
+        embeddedChunks: s.embedded,
+        missingEmbeddings: s.missing,
+        embeddingModel: s.indexModel
+          ? { id: s.indexModel.modelId, dtype: s.indexModel.dtype, dimensions: s.indexModel.dim }
+          : null,
+        lastIndexedAt: iso(s.lastIndexedAt),
+        folders: store
+          .listRoots()
+          .map((r) => ({ path: r.path, lastIndexedAt: iso(r.lastIndexedAt) })),
+        watcher: watcherJson,
+        node: process.version,
+      };
+      ctx.stdout.write(`${JSON.stringify(out, null, 2)}\n`);
+      return 0;
+    }
     rows.push(
       ['Database size', formatBytes(s.dbBytes)],
       ['Schema version', String(s.schemaVersion)],
