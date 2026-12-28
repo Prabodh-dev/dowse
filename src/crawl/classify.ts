@@ -1,4 +1,5 @@
 import type { Stats } from 'node:fs';
+import { documentKind } from '../extract/kinds.js';
 import type { PathFilter } from './defaults.js';
 import type { IgnoreStack } from './ignoreStack.js';
 
@@ -17,6 +18,8 @@ export interface Rules {
   /** Absolute paths that are never entered (dowse's own data folder). */
   excluded: ReadonlySet<string>;
   maxFileSize: number;
+  /** The cap for PDF and Word files, which are usually larger than text. Defaults to maxFileSize. */
+  maxDocumentSize?: number;
 }
 
 /**
@@ -43,7 +46,10 @@ export function classifyEntry(
   if (st.isSymbolicLink()) return { kind: 'skip', reason: 'symlink' };
   if (isDir) return { kind: 'dir' };
   if (st.isFile()) {
-    return st.size > rules.maxFileSize
+    const cap = documentKind(relPath)
+      ? (rules.maxDocumentSize ?? rules.maxFileSize)
+      : rules.maxFileSize;
+    return st.size > cap
       ? { kind: 'skip', reason: 'tooLarge' }
       : { kind: 'file', size: st.size, mtimeMs: st.mtimeMs };
   }

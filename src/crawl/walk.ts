@@ -14,6 +14,7 @@ export interface WalkOptions {
   /** The indexed folder. Should already be a real path. */
   root: string;
   maxFileSize: number;
+  maxDocumentSize?: number;
   /** Absolute paths that are never entered (dowse's own data folder). */
   excludeAbs?: readonly string[];
   /**
@@ -36,6 +37,7 @@ export async function* walk(options: WalkOptions): AsyncGenerator<WalkEvent> {
     isDefaultIgnored: createDefaultFilter(),
     excluded: new Set((options.excludeAbs ?? []).map((p) => path.resolve(p))),
     maxFileSize: options.maxFileSize,
+    ...(options.maxDocumentSize === undefined ? {} : { maxDocumentSize: options.maxDocumentSize }),
   };
   const visited = new Set<string>();
 

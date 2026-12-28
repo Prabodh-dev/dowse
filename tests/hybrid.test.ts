@@ -101,6 +101,7 @@ describe('hybrid search', () => {
       'absolutePath',
       'startLine',
       'endLine',
+      'location',
       'score',
       'snippet',
       'mode',

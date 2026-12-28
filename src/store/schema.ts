@@ -88,6 +88,22 @@ CREATE TABLE vectors (
 CREATE INDEX vectors_model ON vectors (model_id, dtype);
 `,
   },
+  {
+    version: 3,
+    // Documents. A chunk says where it is in its file with a location kind: 'lines' (the old
+    // start_line and end_line, which stay and keep their meaning), 'page' (loc_page, for PDFs) or
+    // 'heading' (loc_heading, a JSON array of the heading path, for Word files). Rows that exist
+    // become 'lines' through the column default. A file records which extractor read it, so that
+    // a changed extractor is noticed; every file that exists was read by the plain text
+    // extractor, because nothing else existed.
+    sql: `
+ALTER TABLE files ADD COLUMN extractor TEXT NOT NULL DEFAULT '';
+UPDATE files SET extractor = 'plain-text@1';
+ALTER TABLE chunks ADD COLUMN loc_kind TEXT NOT NULL DEFAULT 'lines';
+ALTER TABLE chunks ADD COLUMN loc_page INTEGER;
+ALTER TABLE chunks ADD COLUMN loc_heading TEXT;
+`,
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;

@@ -4,6 +4,7 @@ import { chmodSync, closeSync, mkdirSync, openSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { CliError } from '../errors.js';
 import type { VectorBlock } from '../vector/types.js';
+import type { Location } from '../extract/types.js';
 import { LATEST_SCHEMA_VERSION, MIGRATIONS, type Migration } from './schema.js';
 import type {
   ChunkHit,
@@ -67,6 +68,30 @@ export function runMigrations(db: Db, migrations: readonly Migration[] = MIGRATI
   return latest;
 }
 
+interface LocationColumns {
+  start_line: number;
+  end_line: number;
+  loc_kind: string;
+  loc_page: number | null;
+  loc_heading: string | null;
+}
+
+/** The location a chunk row stores. Rows from before schema 3 are 'lines'. */
+function rowLocation(r: LocationColumns): Location {
+  if (r.loc_kind === 'page' && r.loc_page !== null) return { kind: 'page', page: r.loc_page };
+  if (r.loc_kind === 'heading') {
+    let path: string[] = [];
+    try {
+      const parsed: unknown = JSON.parse(r.loc_heading ?? '[]');
+      if (Array.isArray(parsed)) path = parsed.filter((p): p is string => typeof p === 'string');
+    } catch {
+      // A damaged value is shown as a document without a heading.
+    }
+    return { kind: 'heading', path };
+  }
+  return { kind: 'lines', startLine: r.start_line, endLine: r.end_line };
+}
+
 interface RootRow {
   id: number;
   path: string;
@@ -122,14 +147,14 @@ export class SqliteStore implements Store {
 
   listFiles(rootId: number): FileRecord[] {
     return this.fileRows(
-      'SELECT id, rel_path, size, mtime_ms, hash FROM files WHERE root_id = ?',
+      'SELECT id, rel_path, size, mtime_ms, hash, extractor FROM files WHERE root_id = ?',
       rootId,
     );
   }
 
   findFile(rootId: number, relPath: string): FileRecord | undefined {
     return this.fileRows(
-      'SELECT id, rel_path, size, mtime_ms, hash FROM files WHERE root_id = ? AND rel_path = ?',
+      'SELECT id, rel_path, size, mtime_ms, hash, extractor FROM files WHERE root_id = ? AND rel_path = ?',
       rootId,
       relPath,
     )[0];
@@ -141,7 +166,7 @@ export class SqliteStore implements Store {
     // nothing special, and one folder does not read every row. "/" is followed by "0" in ASCII,
     // so "a/" up to (not including) "a0" is exactly the paths below "a".
     return this.fileRows(
-      `SELECT id, rel_path, size, mtime_ms, hash FROM files
+      `SELECT id, rel_path, size, mtime_ms, hash, extractor FROM files
        WHERE root_id = ? AND (rel_path = ? OR (rel_path >= ? AND rel_path < ?))`,
       rootId,
       relPath,
@@ -157,6 +182,7 @@ export class SqliteStore implements Store {
       size: number;
       mtime_ms: number;
       hash: string;
+      extractor: string;
     }[];
     return rows.map((r) => ({
       id: r.id,
@@ -164,6 +190,7 @@ export class SqliteStore implements Store {
       size: r.size,
       mtimeMs: r.mtime_ms,
       hash: r.hash,
+      extractor: r.extractor,
     }));
   }
 
@@ -178,12 +205,20 @@ export class SqliteStore implements Store {
         fileId = existing.id;
         db.prepare('DELETE FROM chunks WHERE file_id = ?').run(fileId);
         db.prepare(
-          'UPDATE files SET abs_path = ?, size = ?, mtime_ms = ?, hash = ?, indexed_at = ? WHERE id = ?',
-        ).run(file.absPath, file.size, file.mtimeMs, file.hash, Date.now(), fileId);
+          'UPDATE files SET abs_path = ?, size = ?, mtime_ms = ?, hash = ?, extractor = ?, indexed_at = ? WHERE id = ?',
+        ).run(
+          file.absPath,
+          file.size,
+          file.mtimeMs,
+          file.hash,
+          file.extractor ?? 'plain-text@1',
+          Date.now(),
+          fileId,
+        );
       } else {
         const info = db
           .prepare(
-            'INSERT INTO files (root_id, rel_path, abs_path, size, mtime_ms, hash, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO files (root_id, rel_path, abs_path, size, mtime_ms, hash, extractor, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
           )
           .run(
             file.rootId,
@@ -192,15 +227,26 @@ export class SqliteStore implements Store {
             file.size,
             file.mtimeMs,
             file.hash,
+            file.extractor ?? 'plain-text@1',
             Date.now(),
           );
         fileId = Number(info.lastInsertRowid);
       }
       const insert = db.prepare(
-        'INSERT INTO chunks (file_id, ordinal, text, start_line, end_line) VALUES (?, ?, ?, ?, ?)',
+        'INSERT INTO chunks (file_id, ordinal, text, start_line, end_line, loc_kind, loc_page, loc_heading) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       );
       for (const c of file.chunks) {
-        insert.run(fileId, c.ordinal, c.text, c.startLine, c.endLine);
+        const where = c.location;
+        insert.run(
+          fileId,
+          c.ordinal,
+          c.text,
+          c.startLine,
+          c.endLine,
+          where?.kind ?? 'lines',
+          where?.kind === 'page' ? where.page : null,
+          where?.kind === 'heading' ? JSON.stringify(where.path) : null,
+        );
       }
     })();
   }
@@ -251,7 +297,7 @@ export class SqliteStore implements Store {
     const prefix = options.pathPrefix;
     const scope = prefix === undefined ? '' : 'AND substr(f.abs_path, 1, ?) = ?';
     const sql = `
-      SELECT c.id AS chunk_id, r.path AS root_path, f.rel_path, f.abs_path, c.start_line, c.end_line,
+      SELECT c.id AS chunk_id, r.path AS root_path, f.rel_path, f.abs_path, c.start_line, c.end_line, c.loc_kind, c.loc_page, c.loc_heading,
              bm25(chunks_fts) AS rank,
              snippet(chunks_fts, 0, char(1), char(2), '…', 16) AS snippet
       FROM chunks_fts
@@ -271,6 +317,9 @@ export class SqliteStore implements Store {
       abs_path: string;
       start_line: number;
       end_line: number;
+      loc_kind: string;
+      loc_page: number | null;
+      loc_heading: string | null;
       rank: number;
       snippet: string;
     }[];
@@ -287,6 +336,7 @@ export class SqliteStore implements Store {
       absPath: r.abs_path,
       startLine: r.start_line,
       endLine: r.end_line,
+      location: rowLocation(r),
       // bm25() is negative and lower means better. Flip it so a bigger score is better.
       score: -r.rank,
       snippet: r.snippet,
@@ -434,7 +484,7 @@ export class SqliteStore implements Store {
     const marks = chunkIds.map(() => '?').join(',');
     const rows = this.db
       .prepare(
-        `SELECT c.id, r.path AS root_path, f.rel_path, f.abs_path, c.start_line, c.end_line, c.text
+        `SELECT c.id, r.path AS root_path, f.rel_path, f.abs_path, c.start_line, c.end_line, c.loc_kind, c.loc_page, c.loc_heading, c.text
          FROM chunks c JOIN files f ON f.id = c.file_id JOIN roots r ON r.id = f.root_id
          WHERE c.id IN (${marks})`,
       )
@@ -445,6 +495,9 @@ export class SqliteStore implements Store {
       abs_path: string;
       start_line: number;
       end_line: number;
+      loc_kind: string;
+      loc_page: number | null;
+      loc_heading: string | null;
       text: string;
     }[];
     const byId = new Map(rows.map((r) => [r.id, r]));
@@ -459,6 +512,7 @@ export class SqliteStore implements Store {
         absPath: r.abs_path,
         startLine: r.start_line,
         endLine: r.end_line,
+        location: rowLocation(r),
         text: r.text,
       });
     }

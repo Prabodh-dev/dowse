@@ -74,6 +74,7 @@ export function toResult(hit: SemanticHit): ResultChunk {
     absPath: hit.absPath,
     startLine: hit.startLine,
     endLine: hit.endLine,
+    location: hit.location,
     score: hit.score,
     snippet: chunkSnippet(hit.text),
   };

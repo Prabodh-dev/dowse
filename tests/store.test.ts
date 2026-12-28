@@ -311,3 +311,79 @@ describe('looking up files by path', () => {
     store.close();
   });
 });
+
+describe('migration from version 2 to 3', () => {
+  it('keeps a populated version 2 database working and gives its chunks the lines location', () => {
+    const dbPath = path.join(tempDir(), 'v2.db');
+    const old = openDatabase(dbPath);
+    expect(runMigrations(old, MIGRATIONS.slice(0, 2))).toBe(2);
+    old.exec(`
+      INSERT INTO roots (id, path, added_at) VALUES (1, '/r', 1);
+      INSERT INTO files (id, root_id, rel_path, abs_path, size, mtime_ms, hash, indexed_at)
+        VALUES (1, 1, 'notes.md', '/r/notes.md', 40, 1, 'h1', 1),
+               (2, 1, 'sub/b.txt', '/r/sub/b.txt', 20, 2, 'h2', 1);
+      INSERT INTO chunks (id, file_id, ordinal, text, start_line, end_line)
+        VALUES (1, 1, 0, 'pelican harbour', 10, 14), (2, 1, 1, 'second chunk', 15, 15),
+               (3, 2, 0, 'heron marsh', 1, 3);
+      INSERT INTO meta (key, value) VALUES ('chunker', 'lines:45-72-12-560'), ('index_model', '{"modelId":"m","dtype":"q8","dim":2}');
+      INSERT INTO vectors (chunk_id, model_id, dtype, dim, vector)
+        VALUES (1, 'm', 'q8', 2, x'0000803f00000000');
+    `);
+    old.close();
+
+    const store = new SqliteStore(dbPath);
+    expect(store.stats()).toMatchObject({ schemaVersion: 3, files: 2, chunks: 3, embedded: 1 });
+    // The files are known to have been read by the plain text extractor, so nothing is read again.
+    expect(store.listFiles(1).map((f) => f.extractor)).toEqual(['plain-text@1', 'plain-text@1']);
+    // Old chunks keep their lines, and say so.
+    const [hit] = store.search('"pelican"', { limit: 5 });
+    expect(hit).toMatchObject({
+      startLine: 10,
+      endLine: 14,
+      location: { kind: 'lines', startLine: 10, endLine: 14 },
+    });
+    expect(store.getMeta('chunker')).toBe('lines:45-72-12-560');
+    // New kinds of chunk can be written next to the old ones, and come back as they were.
+    store.writeFile({
+      rootId: 1,
+      relPath: 'report.pdf',
+      absPath: '/r/report.pdf',
+      size: 1,
+      mtimeMs: 1,
+      hash: 'h3',
+      extractor: 'documents@1',
+      chunks: [
+        {
+          ordinal: 0,
+          text: 'quarterly ferry',
+          startLine: 0,
+          endLine: 0,
+          location: { kind: 'page', page: 3 },
+        },
+        {
+          ordinal: 1,
+          text: 'timber and scaffolding',
+          startLine: 0,
+          endLine: 0,
+          location: { kind: 'heading', path: ['Budget', 'Q2'] },
+        },
+      ],
+    });
+    expect(store.search('"ferry"', { limit: 5 })[0]?.location).toEqual({ kind: 'page', page: 3 });
+    expect(store.search('"scaffolding"', { limit: 5 })[0]?.location).toEqual({
+      kind: 'heading',
+      path: ['Budget', 'Q2'],
+    });
+    store.close();
+  });
+
+  it('upgrades an empty version 2 database', () => {
+    const dbPath = path.join(tempDir(), 'empty-v2.db');
+    const old = openDatabase(dbPath);
+    runMigrations(old, MIGRATIONS.slice(0, 2));
+    old.close();
+    const store = new SqliteStore(dbPath);
+    expect(store.stats().schemaVersion).toBe(3);
+    store.close();
+  });
+});

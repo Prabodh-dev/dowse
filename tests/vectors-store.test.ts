@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MIGRATIONS } from '../src/store/schema.js';
+import { LATEST_SCHEMA_VERSION, MIGRATIONS } from '../src/store/schema.js';
 import { SqliteStore, openDatabase, runMigrations } from '../src/store/sqlite.js';
 import type { IndexModel } from '../src/store/types.js';
 import { cleanupTempDirs, tempDir } from './helpers.js';
@@ -56,7 +56,7 @@ describe('migration from version 1 to 2', () => {
 
     const store = new SqliteStore(dbPath);
     const stats = store.stats();
-    expect(stats.schemaVersion).toBe(2);
+    expect(stats.schemaVersion).toBe(LATEST_SCHEMA_VERSION);
     expect(stats.chunks).toBe(2);
     expect(stats.embedded).toBe(0);
     expect(stats.missing).toBe(2);
