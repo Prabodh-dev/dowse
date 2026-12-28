@@ -41,10 +41,17 @@ function prepareFiles(dbPath: string): void {
 export function openDatabase(dbPath: string): Db {
   if (dbPath !== ':memory:') prepareFiles(dbPath);
   const db = new Database(dbPath, { timeout: 5000 });
-  db.pragma('journal_mode = WAL');
-  db.pragma('synchronous = NORMAL');
-  db.pragma('busy_timeout = 5000');
-  db.pragma('foreign_keys = ON');
+  try {
+    db.pragma('journal_mode = WAL');
+    db.pragma('synchronous = NORMAL');
+    db.pragma('busy_timeout = 5000');
+    db.pragma('foreign_keys = ON');
+  } catch (error) {
+    // A file that is not a database fails on the first pragma. Windows cannot delete a file
+    // that is still open, so the handle is closed before the error goes on.
+    db.close();
+    throw error;
+  }
   return db;
 }
 

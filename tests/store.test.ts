@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, statSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MIGRATIONS } from '../src/store/schema.js';
@@ -385,5 +385,19 @@ describe('migration from version 2 to 3', () => {
     const store = new SqliteStore(dbPath);
     expect(store.stats().schemaVersion).toBe(3);
     store.close();
+  });
+});
+
+describe('opening a file that is not a database', () => {
+  it('fails, and leaves nothing open that would stop the file being deleted', () => {
+    const dir = tempDir();
+    const file = path.join(dir, 'dowse.db');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(file, 'this is not a sqlite database, only some text '.repeat(40));
+    expect(() => new SqliteStore(file)).toThrow();
+    expect(() => openDatabase(file)).toThrow();
+    // Windows refuses to delete a file that is still open, so this fails there if a handle leaked.
+    rmSync(file);
+    expect(existsSync(file)).toBe(false);
   });
 });
