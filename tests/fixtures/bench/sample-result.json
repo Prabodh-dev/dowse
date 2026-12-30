@@ -1,0 +1,209 @@
+{
+  "schema": 1,
+  "label": "sample-machine",
+  "profile": "ci",
+  "commit": "0123456789abcdef0123456789abcdef01234567",
+  "machine": {
+    "platform": "linux",
+    "arch": "x64",
+    "osRelease": "6.0",
+    "cpu": "Example CPU",
+    "logicalCores": 4,
+    "ramMiB": 8192,
+    "node": "v22.0.0",
+    "ci": false
+  },
+  "base": { "chunks": 100, "dim": 384, "model": "minilm" },
+  "indexSpeed": [
+    {
+      "workers": 1,
+      "files": 10,
+      "chunks": 100,
+      "totalMs": 5000,
+      "chunksPerSecondTotal": 20,
+      "embedMs": 4000,
+      "chunksPerSecondEmbedding": 25
+    }
+  ],
+  "search": [
+    {
+      "chunks": 1000,
+      "files": 50,
+      "buildMs": 1000,
+      "disk": {
+        "dbBytes": 2097152,
+        "bytesPerChunk": 2097.2,
+        "withoutVectorsBytesPerChunk": 500,
+        "vectorPayloadBytesPerChunk": 1536
+      },
+      "watcherIdlePeakRssMiB": 120,
+      "modes": {
+        "keyword": {
+          "fresh": [
+            {
+              "n": 30,
+              "median": 70,
+              "p95": 80,
+              "min": 65,
+              "max": 90,
+              "iqr": 5,
+              "unstable": false,
+              "wallMs": []
+            }
+          ],
+          "phases": {
+            "processStart": 40,
+            "importModules": 20,
+            "openStore": 5,
+            "keywordQuery": 2,
+            "output": 0.1,
+            "total": 67.1
+          },
+          "warm": { "n": 60, "median": 1.2 },
+          "memory": { "peakRssMiB": 90, "runs": 3 }
+        },
+        "semantic": {
+          "fresh": [
+            {
+              "n": 30,
+              "median": 400,
+              "p95": 450,
+              "min": 380,
+              "max": 500,
+              "iqr": 30,
+              "unstable": false,
+              "wallMs": []
+            },
+            {
+              "n": 30,
+              "median": 1200,
+              "p95": 1500,
+              "min": 380,
+              "max": 2000,
+              "iqr": 900,
+              "unstable": true,
+              "wallMs": []
+            }
+          ],
+          "phases": {
+            "processStart": 40,
+            "importModules": 100,
+            "modelLoad": 150,
+            "queryEmbedding": 20,
+            "openStore": 5,
+            "readVectors": 30,
+            "scan": 2,
+            "fetchChunks": 1,
+            "output": 0.1,
+            "total": 348.1
+          },
+          "warm": { "n": 60, "median": 25 },
+          "memory": { "peakRssMiB": 400, "runs": 3 }
+        }
+      }
+    },
+    {
+      "chunks": 100000,
+      "files": 5000,
+      "buildMs": 90000,
+      "disk": {
+        "dbBytes": 314572800,
+        "bytesPerChunk": 3145.7,
+        "withoutVectorsBytesPerChunk": 1500,
+        "vectorPayloadBytesPerChunk": 1536
+      },
+      "watcherIdlePeakRssMiB": 150,
+      "modes": {
+        "keyword": {
+          "fresh": [
+            {
+              "n": 30,
+              "median": 90,
+              "p95": 100,
+              "min": 80,
+              "max": 120,
+              "iqr": 8,
+              "unstable": false,
+              "wallMs": []
+            }
+          ],
+          "phases": {
+            "processStart": 40,
+            "importModules": 20,
+            "openStore": 5,
+            "keywordQuery": 20,
+            "output": 0.1,
+            "total": 85.1
+          },
+          "warm": { "n": 60, "median": 15 },
+          "memory": { "peakRssMiB": 95, "runs": 3 }
+        },
+        "semantic": {
+          "fresh": [
+            {
+              "n": 30,
+              "median": 900,
+              "p95": 950,
+              "min": 850,
+              "max": 1000,
+              "iqr": 40,
+              "unstable": false,
+              "wallMs": []
+            }
+          ],
+          "phases": {
+            "processStart": 40,
+            "importModules": 100,
+            "modelLoad": 150,
+            "queryEmbedding": 20,
+            "openStore": 5,
+            "readVectors": 500,
+            "scan": 60,
+            "fetchChunks": 1,
+            "output": 0.1,
+            "total": 876.1
+          },
+          "warm": { "n": 60, "median": 90 },
+          "memory": { "peakRssMiB": 600, "runs": 3 }
+        }
+      }
+    }
+  ],
+  "update": {
+    "incremental": {
+      "chunks": 50000,
+      "nothingChangedMs": 900,
+      "changedMedianMs": 1500,
+      "trials": [{ "ms": 1500, "updated": 1, "unchanged": 2499, "chunksEmbedded": 2 }]
+    },
+    "watcher": {
+      "chunks": 10000,
+      "textFileMs": [300, 320],
+      "textFileMedianMs": 310,
+      "pdfMs": [500, 520],
+      "pdfMedianMs": 510,
+      "watcherPeakRssMiB": 130
+    }
+  },
+  "install": [
+    {
+      "repeat": 1,
+      "skipGpuDownload": false,
+      "installMs": 40000,
+      "installedMiB": 760,
+      "modelDownloadMs": 6000,
+      "modelDownloadMiB": 22.6,
+      "firstIndexMs": 800,
+      "firstSearchMs": 700
+    },
+    {
+      "repeat": 1,
+      "skipGpuDownload": true,
+      "installMs": 20000,
+      "installedMiB": 500,
+      "firstIndexMs": 800,
+      "firstSearchMs": 700
+    }
+  ],
+  "installTarballBytes": 120000
+}
