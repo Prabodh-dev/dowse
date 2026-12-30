@@ -32,3 +32,4 @@ export function dataDir({ platform, env, homedir }: PathEnv): string {
 }
 
 export const DB_FILE_NAME = 'dowse.db';
+export const VECTOR_CACHE_FILE_NAME = 'vectors.cache';

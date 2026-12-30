@@ -6,6 +6,12 @@ import { FlatIndex } from '../vector/flat.js';
 import { chunkSnippet } from './snippet.js';
 import type { ResultChunk } from './types.js';
 
+/** Where the vector cache file is, and where to say why it was not used. */
+export interface VectorCacheOptions {
+  file: string;
+  debug?: (line: string) => void;
+}
+
 export interface SemanticHit extends ChunkHit {
   /** Cosine similarity between the query and the chunk. */
   score: number;
@@ -28,6 +34,7 @@ export class SemanticSearcher {
     embedder: Embedder,
     query: string,
     pathPrefix?: string,
+    cache?: VectorCacheOptions,
   ): Promise<SemanticSearcher> {
     const model = store.getIndexModel();
     if (!model) throw new CliError('the index has no embeddings yet');
@@ -45,11 +52,18 @@ export class SemanticSearcher {
     }
     const [queryVector] = await embedder.embed([query], 'query');
     if (!queryVector) throw new CliError('the embedder returned no vector for the query');
-    return new SemanticSearcher(
-      store,
-      queryVector,
-      new FlatIndex(store.loadVectors(model, pathPrefix)),
-    );
+    // Only a search over the whole index can use the cache file. The module is loaded here, not
+    // at the top, so that a keyword search never imports it.
+    const block =
+      cache && pathPrefix === undefined
+        ? (await import('../vector/cache.js')).loadVectorsCached(
+            store,
+            model,
+            cache.file,
+            cache.debug,
+          )
+        : store.loadVectors(model, pathPrefix);
+    return new SemanticSearcher(store, queryVector, new FlatIndex(block));
   }
 
   /** The `depth` chunks closest to the query, best first. */

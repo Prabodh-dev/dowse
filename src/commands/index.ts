@@ -9,7 +9,16 @@ import { indexRoot, resolveRoot, type IndexSummary } from '../indexer.js';
 import { LIMIT_OPTIONS, parseLimits } from './limits.js';
 import { openStore } from '../store/index.js';
 import type { Context } from '../context.js';
-import { assertNoWatcher, dbPathFor, homeFor, parse, printable, providerFor } from './shared.js';
+import {
+  assertNoWatcher,
+  dbPathFor,
+  homeFor,
+  parse,
+  printable,
+  providerFor,
+  vectorCacheOn,
+  vectorCachePathFor,
+} from './shared.js';
 
 export const INDEX_USAGE =
   'dowse index [--max-file-size <size>] [--max-pages <n>] [--doc-timeout <seconds>] [--no-embed] [--model <name>] [--verbose] <folder>...';
@@ -90,6 +99,27 @@ function eta(done: number, total: number, rate: number): string {
   if (rate <= 0) return '';
   const seconds = Math.ceil((total - done) / rate);
   return seconds > 0 ? `, about ${seconds} s left` : '';
+}
+
+/**
+ * Writes the vector cache file when the index has vectors. Called after everything is committed
+ * (never inside a transaction), and never fails the command: a cache that cannot be written is
+ * only a search that reads from SQLite.
+ */
+export async function refreshVectorCache(ctx: Context, store: Store): Promise<void> {
+  if (!vectorCacheOn(ctx)) return;
+  try {
+    const model = store.getIndexModel();
+    if (!model) return;
+    const { buildVectorCache } = await import('../vector/cache.js');
+    const debug =
+      (ctx.env['DOWSE_DEBUG'] ?? '') !== ''
+        ? (line: string) => void ctx.stderr.write(`${line}\n`)
+        : undefined;
+    await buildVectorCache(store, model, vectorCachePathFor(ctx), debug);
+  } catch {
+    // not an error
+  }
 }
 
 /** Returns an exit code: 0, or 130 if Ctrl+C stopped the embedding. */
@@ -228,6 +258,7 @@ export async function runIndex(args: string[], ctx: Context): Promise<number> {
       );
       if (code !== 0) return code;
     }
+    await refreshVectorCache(ctx, store);
   } finally {
     store.close();
   }

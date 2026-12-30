@@ -1,6 +1,6 @@
 import { parseArgs, type ParseArgsConfig } from 'node:util';
 import type { Context } from '../context.js';
-import { DB_FILE_NAME, dataDir } from '../paths.js';
+import { DB_FILE_NAME, VECTOR_CACHE_FILE_NAME, dataDir } from '../paths.js';
 import { CliError, UsageError } from '../errors.js';
 import { closest } from '../cli/suggest.js';
 import { runningWatcher } from '../watch/lock.js';
@@ -16,6 +16,17 @@ export function dbPathFor(ctx: Context): string {
   const dir = homeFor(ctx);
   const p = ctx.platform === 'win32' ? path.win32 : path.posix;
   return p.join(dir, DB_FILE_NAME);
+}
+
+/** The vector cache file, next to the database. */
+export function vectorCachePathFor(ctx: Context): string {
+  const p = ctx.platform === 'win32' ? path.win32 : path.posix;
+  return p.join(homeFor(ctx), VECTOR_CACHE_FILE_NAME);
+}
+
+/** False when DOWSE_VECTOR_CACHE=off. */
+export function vectorCacheOn(ctx: Context): boolean {
+  return (ctx.env['DOWSE_VECTOR_CACHE'] ?? '').trim().toLowerCase() !== 'off';
 }
 
 /** parseArgs that reports bad usage as a UsageError instead of a TypeError. */
