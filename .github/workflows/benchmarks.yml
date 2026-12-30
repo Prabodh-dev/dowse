@@ -1,0 +1,76 @@
+name: Benchmarks
+
+# Informational. Measures dowse at scale (see BENCHMARKS.md and docs/decisions/0007-performance-at-scale.md):
+# a fresh-process search in each mode on indexes of up to 100,000 chunks (250,000 for keyword
+# search), the phases of a search, memory, index speed on the real corpus, the cost of a change,
+# and the install. Every block of search timings runs twice and both are kept. The raw JSON is
+# uploaded. It runs on a pull request that touches the benchmark code or the search path, so the
+# numbers can be read before merging. It is not a required check.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'bench/**'
+      - 'src/vector/**'
+      - 'src/store/**'
+      - 'src/search/**'
+      - 'src/embed/**'
+      - '.github/workflows/benchmarks.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmarks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmarks:
+    name: Benchmarks (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            label: ci-ubuntu
+          - os: windows-latest
+            label: ci-windows
+          - os: macos-latest
+            label: ci-macos
+    steps:
+      # The runner context is not available in job-level env, so the paths are set here.
+      - name: Set paths
+        shell: bash
+        run: |
+          {
+            echo "RESULTS=$RUNNER_TEMP/bench-results"
+            echo "BENCH_WORK=$RUNNER_TEMP/bench-work"
+          } >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Run the benchmarks
+        shell: bash
+        run: |
+          mkdir -p "$RESULTS"
+          node bench/run.mjs --profile ci --label "${{ matrix.label }}" --work "$BENCH_WORK" --out "$RESULTS/${{ matrix.label }}.json"
+      - name: Write the job summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RESULTS/${{ matrix.label }}.json" ]; then
+            node bench/report.mjs --summary "$RESULTS" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: benchmarks-${{ matrix.label }}
+          path: ${{ runner.temp }}/bench-results/*.json
+          if-no-files-found: warn
