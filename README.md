@@ -12,7 +12,7 @@ What does not exist yet:
 - The old `.doc` format, PowerPoint, spreadsheets and other formats.
 - A published npm package. You run it from source for now.
 
-The measured spike that decided the first choices is in [docs/decisions](docs/decisions). The storage design is in [0002](docs/decisions/0002-phase-1-storage.md), and the embedding design, measurements and the model comparison are in [0003](docs/decisions/0003-embeddings-and-evaluation.md). The choice of the embedding runtime and of the chunk size, with the rules they were chosen by, is in [0004](docs/decisions/0004-embedding-runtime-and-chunks.md). The choice of hybrid search as the default, the cost of a search and the design of the watcher are in [0005](docs/decisions/0005-hybrid-search-and-watch.md). The choice of the PDF and Word libraries (by a rule written before the measurements), the safety limits, the schema change and the command line are in [0006](docs/decisions/0006-documents-and-cli.md).
+The measured spike that decided the first choices is in [docs/decisions](docs/decisions). The storage design is in [0002](docs/decisions/0002-phase-1-storage.md), and the embedding design, measurements and the model comparison are in [0003](docs/decisions/0003-embeddings-and-evaluation.md). The choice of the embedding runtime and of the chunk size, with the rules they were chosen by, is in [0004](docs/decisions/0004-embedding-runtime-and-chunks.md). The choice of hybrid search as the default, the cost of a search and the design of the watcher are in [0005](docs/decisions/0005-hybrid-search-and-watch.md). The choice of the PDF and Word libraries (by a rule written before the measurements), the safety limits, the schema change and the command line are in [0006](docs/decisions/0006-documents-and-cli.md). The measurements at up to 500,000 chunks and the rule that decided to leave the search path as it is are in [0007](docs/decisions/0007-performance-at-scale.md).
 
 ## Run from source
 
@@ -190,6 +190,18 @@ Files matched by a `.gitignore` (nested ones too) or a `.dowseignore` (same synt
 These are never indexed, whatever the ignore files say, and there is no option to include them:
 
 `.git`, `node_modules`, `dist`, `build`, `.venv`, `__pycache__`, `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `id_ed25519*`, `.ssh`, `.aws`, `.npmrc`, `credentials*`, `*.kdbx`, `.netrc`.
+
+## Performance
+
+Measured on one Linux machine (4 cores, Xeon 2.30 GHz, 16 GiB, Node.js 22.23.5), a new `dowse search` process, with the operating system's file cache warm, median of 30 runs:
+
+- keyword search: 81 ms with 100,000 chunks, 94 ms with 250,000;
+- semantic search: 640 ms with 100,000 chunks, 1.24 s with 250,000, of which reading the vectors from SQLite is 310 ms and 856 ms and loading the model about 160 ms;
+- hybrid search (the default): 652 ms with 100,000 chunks, 1.22 s with 250,000;
+- indexing the Django and Flask documentation (14,178 chunks) with the model took 80 s with 4 workers (177 chunks per second), and 246 s with 1;
+- the index takes about 2.9 KiB per chunk on disk.
+
+The indexes above 14,178 chunks are built from the text of that corpus and from derived vectors, which is explained in [BENCHMARKS.md](BENCHMARKS.md) together with the tables for every size, the memory use, what was not measured and the commands to reproduce it. Windows and macOS were not measured on this machine; the `Benchmarks` workflow measures them in CI. Whether a search stays under one second at 100,000 chunks on those systems is decided by [0007](docs/decisions/0007-performance-at-scale.md) once those numbers exist.
 
 ## Checking the installation: `dowse doctor`
 
