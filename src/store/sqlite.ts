@@ -17,6 +17,7 @@ import type {
   RootRecord,
   SearchHit,
   SearchOptions,
+  VectorState,
   Store,
   StoreStats,
 } from './types.js';
@@ -255,6 +256,8 @@ export class SqliteStore implements Store {
           where?.kind === 'heading' ? JSON.stringify(where.path) : null,
         );
       }
+      // Old chunks may have gone, and their vectors with them; new chunks have none yet.
+      this.bumpVectorGeneration();
     })();
   }
 
@@ -268,6 +271,7 @@ export class SqliteStore implements Store {
     this.db.transaction(() => {
       this.db.prepare('DELETE FROM chunks WHERE file_id = ?').run(fileId);
       this.db.prepare('DELETE FROM files WHERE id = ?').run(fileId);
+      this.bumpVectorGeneration();
     })();
   }
 
@@ -283,6 +287,7 @@ export class SqliteStore implements Store {
         .run(rootId);
       this.db.prepare('DELETE FROM files WHERE root_id = ?').run(rootId);
       this.db.prepare('DELETE FROM roots WHERE id = ?').run(rootId);
+      this.bumpVectorGeneration();
       return { files, chunks };
     })();
   }
@@ -296,6 +301,7 @@ export class SqliteStore implements Store {
       this.db.prepare('DELETE FROM files').run();
       this.db.prepare('DELETE FROM roots').run();
       this.db.prepare("DELETE FROM meta WHERE key = 'index_model'").run();
+      this.bumpVectorGeneration();
       return { files, chunks };
     })();
   }
@@ -408,6 +414,7 @@ export class SqliteStore implements Store {
       }
       const cleared = this.count('SELECT COUNT(*) AS n FROM vectors');
       this.db.prepare('DELETE FROM vectors').run();
+      this.bumpVectorGeneration();
       this.db
         .prepare(
           "INSERT INTO meta (key, value) VALUES ('index_model', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
@@ -445,7 +452,53 @@ export class SqliteStore implements Store {
         const bytes = Buffer.from(row.vector.buffer, row.vector.byteOffset, row.vector.byteLength);
         insert.run(row.chunkId, model.modelId, model.dtype, model.dim, bytes);
       }
+      this.bumpVectorGeneration();
     })();
+  }
+
+  /**
+   * Counts every change that can change which vectors exist or what they are. It is increased
+   * inside the transaction of that change, so the vector cache file can be checked against it.
+   */
+  private bumpVectorGeneration(): void {
+    this.db
+      .prepare(
+        "INSERT INTO meta (key, value) VALUES ('vector_generation', '1') ON CONFLICT (key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT)",
+      )
+      .run();
+  }
+
+  private readVectorState(model: IndexModel): VectorState {
+    const row = this.db.prepare("SELECT value FROM meta WHERE key = 'vector_generation'").get() as
+      { value: string } | undefined;
+    const count = (
+      this.db
+        .prepare('SELECT COUNT(*) AS n FROM vectors WHERE model_id = ? AND dtype = ?')
+        .get(model.modelId, model.dtype) as { n: number }
+    ).n;
+    return { generation: Number(row?.value ?? 0), count, model };
+  }
+
+  vectorState(model: IndexModel): VectorState {
+    return this.db.transaction(() => this.readVectorState(model))();
+  }
+
+  loadVectorsWith(
+    model: IndexModel,
+    fromCache: (state: VectorState) => VectorBlock | undefined,
+  ): VectorBlock {
+    // One read transaction: the state the cache is checked against and the rows read when it is
+    // not usable come from the same moment.
+    return this.db.transaction(
+      () => fromCache(this.readVectorState(model)) ?? this.readVectors(model),
+    )();
+  }
+
+  vectorSnapshot(model: IndexModel): { state: VectorState; block: VectorBlock } {
+    return this.db.transaction(() => ({
+      state: this.readVectorState(model),
+      block: this.readVectors(model),
+    }))();
   }
 
   loadVectors(model: IndexModel, pathPrefix?: string): VectorBlock {

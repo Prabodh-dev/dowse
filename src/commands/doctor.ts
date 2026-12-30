@@ -2,11 +2,20 @@ import { accessSync, constants, existsSync, statSync, statfsSync } from 'node:fs
 import { UsageError } from '../errors.js';
 import { checkNodeVersion } from '../nodeVersion.js';
 import { readPackage } from '../pkg.js';
-import { providerFor, dbPathFor, homeFor, formatBytes, parse } from './shared.js';
+import {
+  providerFor,
+  dbPathFor,
+  homeFor,
+  formatBytes,
+  parse,
+  vectorCacheOn,
+  vectorCachePathFor,
+} from './shared.js';
 import { MODEL_KEYS, MODELS } from '../model/manifest.js';
 import { findInstalled } from '../model/installed.js';
 import { openStore } from '../store/index.js';
 import type { Context } from '../context.js';
+import type { IndexModel, Store } from '../store/types.js';
 import { SAMPLE_WORD, sampleDocx, samplePdf } from '../extract/sample.js';
 import { lockPath, processIsAlive, readLock } from '../watch/lock.js';
 import { stamp } from '../watch/watcher.js';
@@ -169,10 +178,36 @@ async function databaseChecks(ctx: Context): Promise<Check[]> {
         ),
       );
     }
+    if (stats.indexModel !== null) {
+      checks.push(await cacheCheck(ctx, store, stats.indexModel));
+    }
   } finally {
     store.close();
   }
   return checks;
+}
+
+/** Looks at the vector cache file and changes nothing. */
+async function cacheCheck(ctx: Context, store: Store, model: IndexModel): Promise<Check> {
+  if (!vectorCacheOn(ctx))
+    return info('vector-cache', 'the vector cache is turned off (DOWSE_VECTOR_CACHE=off)');
+  const { inspectCache } = await import('../vector/cache.js');
+  const status = inspectCache(store, model, vectorCachePathFor(ctx));
+  if (!status.exists) {
+    return info(
+      'vector-cache',
+      'no vector cache file yet; searches read the vectors from the database',
+      'run: dowse index <folder> to write it',
+    );
+  }
+  const size = formatBytes(status.bytes);
+  return status.current
+    ? ok('vector-cache', `vector cache file ${size}, current`)
+    : info(
+        'vector-cache',
+        `vector cache file ${size}, stale (${status.reason ?? 'out of date'}); searches ignore it and read the database`,
+        'run: dowse index <folder> to write a new one',
+      );
 }
 
 function modelChecks(ctx: Context, usedId: string | null): Check[] {

@@ -3,8 +3,13 @@ import path from 'node:path';
 import { CliError, UsageError } from '../errors.js';
 import { openStore } from '../store/index.js';
 import type { Context } from '../context.js';
-import { assertNoWatcher, dbPathFor, parse } from './shared.js';
+import { assertNoWatcher, dbPathFor, parse, vectorCachePathFor } from './shared.js';
 import { statSync } from 'node:fs';
+
+async function removeVectorCache(file: string): Promise<void> {
+  const { removeCache } = await import('../vector/cache.js');
+  removeCache(file);
+}
 
 export const FORGET_USAGE = 'dowse forget <folder> | dowse forget --all [--yes]';
 
@@ -39,10 +44,12 @@ export async function runForget(args: string[], ctx: Context): Promise<number> {
   }
 
   const store = await openStore(dbPath);
+  const cacheFile = vectorCachePathFor(ctx);
   try {
     if (all) {
       const roots = store.listRoots().length;
       const removed = store.removeAll();
+      await removeVectorCache(cacheFile);
       ctx.stdout.write(
         `Removed ${roots} folders (${removed.files} files, ${removed.chunks} chunks) from the index.\n`,
       );
@@ -63,6 +70,7 @@ export async function runForget(args: string[], ctx: Context): Promise<number> {
       );
     }
     const removed = store.removeRoot(root.id);
+    await removeVectorCache(cacheFile);
     ctx.stdout.write(
       `Removed ${root.path} (${removed.files} files, ${removed.chunks} chunks) from the index.\n`,
     );

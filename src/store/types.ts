@@ -1,4 +1,5 @@
 import type { Location } from '../extract/types.js';
+import type { VectorBlock } from '../vector/types.js';
 
 /**
  * The storage interface. Everything outside src/store/sqlite.ts depends on this, not on
@@ -111,6 +112,15 @@ export interface RemovedCounts {
   chunks: number;
 }
 
+/** What the vector cache file is checked against: all read at one moment. */
+export interface VectorState {
+  /** Increased by every change to the vectors or to the chunks they belong to. */
+  generation: number;
+  /** How many vectors the database holds for the model. */
+  count: number;
+  model: IndexModel;
+}
+
 export interface Store {
   readonly path: string;
   upsertRoot(path: string): RootRecord;
@@ -149,7 +159,23 @@ export interface Store {
   /** Stores vectors for the index model in one transaction. */
   writeVectors(model: IndexModel, rows: readonly VectorRow[]): void;
   /** All vectors of a model in one block, optionally only for files under a path prefix. */
-  loadVectors(model: IndexModel, pathPrefix?: string): import('../vector/types.js').VectorBlock;
+  loadVectors(model: IndexModel, pathPrefix?: string): VectorBlock;
+  /** The generation and the vector count of the model, read in one transaction. */
+  vectorState(model: IndexModel): VectorState;
+  /**
+   * Reads all vectors of a model. `fromCache` gets the state of the database, read in the same
+   * transaction, and may return the vectors from a cache it has checked against that state;
+   * when it returns undefined the vectors are read from the database.
+   */
+  loadVectorsWith(
+    model: IndexModel,
+    fromCache: (state: VectorState) => VectorBlock | undefined,
+  ): VectorBlock;
+  /** The state and all vectors of a model, from one read transaction (to build the cache). */
+  vectorSnapshot(model: IndexModel): {
+    state: VectorState;
+    block: VectorBlock;
+  };
   /** Chunk details in the order of `chunkIds`. Chunks that no longer exist are left out. */
   chunkHits(chunkIds: readonly number[]): ChunkHit[];
   close(): void;

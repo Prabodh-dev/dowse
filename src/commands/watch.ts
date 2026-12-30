@@ -11,7 +11,7 @@ import { systemClock, type Clock, type Timer } from '../watch/clock.js';
 import { acquireLock, lockPath, runningWatcher } from '../watch/lock.js';
 import { fsWatchSource } from '../watch/source.js';
 import { DEFAULT_DEBOUNCE_MS, Watcher, stamp } from '../watch/watcher.js';
-import { chooseModel, describeSummary, embedStage } from './index.js';
+import { chooseModel, describeSummary, embedStage, refreshVectorCache } from './index.js';
 import { LIMIT_OPTIONS, parseLimits } from './limits.js';
 import { dbPathFor, homeFor, parse, providerFor } from './shared.js';
 
@@ -20,6 +20,8 @@ export const WATCH_USAGE =
 
 /** The embedding model is unloaded after this long without new chunks to embed. */
 const EMBEDDER_IDLE_MS = 60_000;
+/** How long nothing changes before the vector cache file is written again. */
+const CACHE_QUIET_MS = 5_000;
 
 function wholeNumber(text: string, flag: string, min: number, max: number): number {
   const n = Number(text);
@@ -135,6 +137,7 @@ export async function runWatch(args: string[], ctx: Context): Promise<number> {
   let lock: ReturnType<typeof acquireLock> | undefined;
   let background: BackgroundEmbedder | undefined;
   let watcher: Watcher | undefined;
+  let stopCacheTimer = (): void => {};
   try {
     if (positionals.length === 0) {
       roots.push(...store.listRoots().map((r) => r.path));
@@ -159,6 +162,17 @@ export async function runWatch(args: string[], ctx: Context): Promise<number> {
         ctx.stdout.write(`${line}\n`);
     }
 
+    // The cache file is written after a quiet period, so a burst of changes builds it once.
+    let cacheTimer: Timer | null = null;
+    const scheduleCache = (delay: number): void => {
+      cacheTimer?.cancel();
+      cacheTimer = clock.setTimeout(() => {
+        cacheTimer = null;
+        void refreshVectorCache(ctx, store);
+      }, delay);
+    };
+    stopCacheTimer = () => cacheTimer?.cancel();
+
     const workers = watchWorkers(ctx);
     let modelKey: string | undefined;
     if (values['no-embed'] !== true) {
@@ -170,6 +184,7 @@ export async function runWatch(args: string[], ctx: Context): Promise<number> {
     }
 
     if (!ctx.signal?.aborted) {
+      scheduleCache(CACHE_QUIET_MS);
       watcher = new Watcher({
         store,
         roots: folders,
@@ -181,7 +196,10 @@ export async function runWatch(args: string[], ctx: Context): Promise<number> {
         rescanEveryMs,
         verbose: values.verbose === true,
         log,
-        ...(background ? { afterBatch: () => background!.embedPending() } : {}),
+        afterBatch: async () => {
+          await background?.embedPending();
+          scheduleCache(CACHE_QUIET_MS);
+        },
       });
       watcher.start();
       const watched = watcher.watching;
@@ -193,11 +211,13 @@ export async function runWatch(args: string[], ctx: Context): Promise<number> {
       await untilStopped(ctx, clock);
     }
     ctx.stdout.write('Stopping...\n');
+    stopCacheTimer();
     await watcher?.stop();
     await background?.close();
     ctx.stdout.write('Stopped.\n');
     return 0;
   } finally {
+    stopCacheTimer();
     if (watcher) await watcher.stop();
     await background?.close();
     store.close();

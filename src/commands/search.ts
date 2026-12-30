@@ -8,7 +8,7 @@ import type { Store, StoreStats } from '../store/types.js';
 import type { Context } from '../context.js';
 import { notInstalledMessage } from '../embed/provider.js';
 import type { Embedder } from '../embed/types.js';
-import { SemanticSearcher } from '../search/semantic.js';
+import { SemanticSearcher, type VectorCacheOptions } from '../search/semantic.js';
 import { collect, groupByFile } from '../search/group.js';
 import { HYBRID, hybridChunks } from '../search/hybrid.js';
 import { keywordChunks } from '../search/keyword.js';
@@ -17,7 +17,14 @@ import { locationJson, locationSuffix } from '../search/location.js';
 import { DEFAULT_SEARCH_MODE } from '../search/mode.js';
 import { formatSnippet } from '../search/snippet.js';
 import { SEARCH_MODES, type ResultChunk, type SearchMode } from '../search/types.js';
-import { dbPathFor, parse, printable, providerFor } from './shared.js';
+import {
+  dbPathFor,
+  parse,
+  printable,
+  providerFor,
+  vectorCacheOn,
+  vectorCachePathFor,
+} from './shared.js';
 
 export const SEARCH_USAGE =
   'dowse search [--mode keyword|semantic|hybrid] [--chunks] [--limit N] [--json] [--path <folder>] <query>';
@@ -165,6 +172,15 @@ function keywordOutcome(store: Store, req: Request): Outcome {
   return { mode: 'keyword', chunks };
 }
 
+function cacheOptions(ctx: Context): VectorCacheOptions | undefined {
+  if (!vectorCacheOn(ctx)) return undefined;
+  const debug = (ctx.env['DOWSE_DEBUG'] ?? '') !== '';
+  return {
+    file: vectorCachePathFor(ctx),
+    ...(debug ? { debug: (line: string) => ctx.stderr.write(`${line}\n`) } : {}),
+  };
+}
+
 async function semanticOutcome(
   ctx: Context,
   store: Store,
@@ -172,7 +188,13 @@ async function semanticOutcome(
   ready: Extract<Readiness, { ready: true }>,
 ): Promise<Outcome> {
   const chunks = await withEmbedder(ctx, ready.modelId, async (embedder) => {
-    const searcher = await SemanticSearcher.open(store, embedder, req.queryText, req.pathPrefix);
+    const searcher = await SemanticSearcher.open(
+      store,
+      embedder,
+      req.queryText,
+      req.pathPrefix,
+      cacheOptions(ctx),
+    );
     return collect((depth) => searcher.chunks(depth), req.limit, req.grouped);
   });
   noteMissing(ctx, ready.stats);
@@ -192,7 +214,13 @@ async function hybridOutcome(
 ): Promise<Outcome> {
   const depth = Math.max(HYBRID.depth, req.limit * 5);
   const chunks = await withEmbedder(ctx, ready.modelId, async (embedder) => {
-    const searcher = await SemanticSearcher.open(store, embedder, req.queryText, req.pathPrefix);
+    const searcher = await SemanticSearcher.open(
+      store,
+      embedder,
+      req.queryText,
+      req.pathPrefix,
+      cacheOptions(ctx),
+    );
     return hybridChunks(store, searcher, req.queryText, { depth, pathPrefix: req.pathPrefix });
   });
   noteMissing(ctx, ready.stats);
