@@ -38,3 +38,48 @@ What follows applies in order.
 ## What this record does not decide
 
 The embedding model, the chunk size, the ranking and the file formats are not in question here, and are not changed by it.
+
+## Results
+
+Added after the measurements. The rule above was not changed. Every number comes from `bench/results/linux-sandbox.json` and is in [BENCHMARKS.md](../../BENCHMARKS.md) with its spread; the machine is a 4-core Xeon at 2.30 GHz with 16 GiB of RAM, Linux 6.18, Node.js 22.23.5. The indexes are derived from the real corpus (14,178 chunks of the Django and Flask documentation, real MiniLM vectors, sampled with a seeded perturbation to make larger sets); the scan time does not depend on the vector values, but nothing here says anything about the recall of an approximate index.
+
+Fresh-process search, median of 30 runs after 3 discarded ones (p95 in brackets), milliseconds:
+
+| Chunks  | keyword             | semantic      | hybrid        |
+| ------- | ------------------- | ------------- | ------------- |
+| 1,000   | 66 (78)             | 286 (307)     | 278 (292)     |
+| 10,000  | 68 (73)             | 308 (331)     | 303 (331)     |
+| 50,000  | 71 (85)             | 455 (470)     | 472 (498)     |
+| 100,000 | 81 (100)            | 640 (661)     | 652 (678)     |
+| 250,000 | 94 (136)            | 1,238 (1,269) | 1,217 (1,241) |
+| 500,000 | 103 (187, unstable) | 2,131 (2,202) | 2,208 (2,271) |
+
+The steps of a semantic search (milliseconds, median of 5 fresh processes):
+
+| Chunks  | model load | reading the vectors from SQLite | scan |
+| ------- | ---------- | ------------------------------- | ---- |
+| 10,000  | 163        | 33                              | 13   |
+| 100,000 | 163        | 310                             | 53   |
+| 250,000 | 159        | 856                             | 125  |
+| 500,000 | 156        | 1,621                           | 235  |
+
+Below about 50,000 chunks the model load (about 160 ms, plus about 30 ms of process start) is the largest step; at 50,000 it equals the time to read the vectors (157 ms), and above that, reading the vectors out of SQLite is. The scan is the smallest of the three and grows in step with the size (53 ms at 100,000 chunks, under the 250 ms line of the rule). Once everything is loaded, a query takes 50 ms at 100,000 chunks in a process that keeps the store open.
+
+### What the rule chose
+
+**On the Linux sandbox the budget is met in every mode, so nothing was built in the search path.** At the size the rule names the worst median is 81 ms for keyword search at 100,000 chunks (and 94 ms at 250,000), 640 ms for semantic search and 652 ms for hybrid search, both at 100,000 chunks. Keyword search never crosses 1.0 s in the sizes measured (up to 500,000 chunks). Semantic and hybrid search first cross 1.0 s at 250,000 chunks, the next size measured after 100,000 (1,238 ms and 1,217 ms); the crossing lies between 100,000 and 250,000 and was not narrowed down. At the budget size reading the vectors is 54 percent of the summed steps (310 of 575 ms), so if a system misses the budget the second branch of the rule (the vector cache) is the one that applies, not the approximate index: the scan is 53 ms, far under 250 ms.
+
+**What is not decided here.** The rule asks for Windows and macOS CI machines too. Their numbers come from the `Benchmarks` workflow, which runs on a pull request or by hand, and were not available when this record was written, so the outcome above is for Linux only. If a CI machine misses 1.0 s at 100,000 chunks, the vector cache described in the rule is the next commit, with a measurement before and after, and is kept only if it improves the median at 100,000 chunks by 25 percent on every system.
+
+### Other numbers (all in BENCHMARKS.md)
+
+- The database takes about 2.9 KiB per chunk, of which 1,536 bytes are the vector (384 floats of 4 bytes) and about 0.86 KiB is text and the full-text index.
+- Peak memory of a fresh semantic search: 183 MiB at 1,000 chunks, 373 MiB at 100,000 and 980 MiB at 500,000.
+- Indexing the real corpus (353 files, 14,178 chunks, real model): 246 s with 1 worker (58 chunks/s), 133 s with 2, 80 s with 4 (177 chunks/s).
+- After one file changed in an index of 50,000 chunks, `dowse index` took about 0.8 s and embedded the 22 to 30 chunks of that file; with nothing changed it took 0.46 s.
+- With the watcher running, a new text file was found by `dowse search --mode keyword` after about 0.54 s and a PDF after about 0.53 s, measured by polling with a full search (resolution about 0.1 s).
+- Installing the tarball took 14 s and 787 MiB, or 3.6 s and 515 MiB with `ONNXRUNTIME_NODE_INSTALL=skip`; the model is 22.6 MiB; the first search after a fresh install was about 0.3 s.
+
+### What was not measured
+
+A cold file cache, spinning disks, other models, concurrent searches, Windows and macOS (pending the workflow), searches with `--path`, and PDF and Word files at scale. The recall of any approximate index was not measured, because none was built.
