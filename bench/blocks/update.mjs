@@ -21,18 +21,21 @@ const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 
  * different file each time, and once with nothing changed. Uses the real model, so the changed
  * chunks are really embedded.
  */
-export function incrementalIndex({ home, tree, trials = 3 }) {
-  const idle = timedCli(['index', tree], { home });
+export function incrementalIndex({ home, tree, trials = 3, firstFile = 0, cache = 'off' }) {
+  const env = { DOWSE_VECTOR_CACHE: cache };
+  // With the cache on, the first run writes the file the earlier runs left stale; that is not timed.
+  if (cache === 'on') timedCli(['index', tree], { home, env });
+  const idle = timedCli(['index', tree], { home, env });
   if (idle.status !== 0) throw new Error(`index failed: ${idle.stderr}`);
   const changed = [];
   for (let i = 0; i < trials; i++) {
-    const file = path.join(tree, `f${i * 7}.txt`);
+    const file = path.join(tree, `f${(firstFile + i) * 7}.txt`);
     appendFileSync(
       file,
       `\nThis paragraph was added by the benchmark number ${i}. It mentions a lighthouse keeper and a ` +
         'harbour tide table so that it is cut into at least one new passage of the file.\n',
     );
-    const run = timedCli(['index', tree], { home });
+    const run = timedCli(['index', tree], { home, env });
     if (run.status !== 0) throw new Error(`index failed: ${run.stderr}`);
     const summary = /added (\d+), updated (\d+), unchanged (\d+)/.exec(run.stdout);
     changed.push({

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { improvement } from '../bench/blocks/cache.mjs';
 import { gaussian, rng } from '../bench/lib/rng.mjs';
 import { median, percentile, summarize } from '../bench/lib/stats.mjs';
 import { buildTexts, sentencePool, splitSentences } from '../bench/lib/text.mjs';
@@ -10,7 +11,9 @@ import {
   cellText,
   crossings,
   largestPhase,
+  cacheSection,
   renderReport,
+  renderSummary,
   worstMedian,
 } from '../bench/report.mjs';
 
@@ -205,5 +208,30 @@ describe('the report generator', () => {
     expect(text).toContain('Tarball: 120,000 bytes.');
     // The same input always gives the same document.
     expect(renderReport([sample])).toBe(text);
+  });
+});
+
+describe('the vector cache comparison', () => {
+  const cacheSample = JSON.parse(
+    readFileSync(path.join(import.meta.dirname, 'fixtures', 'bench', 'sample-cache.json'), 'utf8'),
+  );
+
+  it('computes the improvement as one minus the median with the cache over the median without', () => {
+    expect(improvement(450, 640)).toBeCloseTo(0.2969, 4);
+    expect(improvement(640, 640)).toBe(0);
+    expect(improvement(800, 640)).toBeLessThan(0);
+  });
+
+  it('prints one row per mode with the improvement and marks unstable arms', () => {
+    const table = cacheSection([cacheSample]);
+    expect(table).toContain(
+      '| sample-system | semantic | 100,000 | 640 | 450 | 29.7 % | 660 / 470 | 310 / 120 |',
+    );
+    expect(table).toContain('| sample-system | hybrid | 100,000 | 650 | 500 | 23.1 % (unstable) |');
+  });
+
+  it('is part of the job summary, and results without the block add nothing', () => {
+    expect(renderSummary([cacheSample])).toContain('Vector cache on and off');
+    expect(cacheSection([{ label: 'x', search: [] }])).toBe('');
   });
 });

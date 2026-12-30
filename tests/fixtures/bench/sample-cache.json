@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "label": "sample-system",
+  "profile": "ci",
+  "search": [],
+  "cacheAB": {
+    "chunks": 100000,
+    "warmups": 3,
+    "pairs": 60,
+    "cacheBytes": 156800064,
+    "modes": {
+      "semantic": {
+        "on": {
+          "median": 450,
+          "p95": 470,
+          "iqr": 12,
+          "unstable": false,
+          "phases": { "readVectors": 120, "modelLoad": 160, "scan": 53 }
+        },
+        "off": {
+          "median": 640,
+          "p95": 660,
+          "iqr": 15,
+          "unstable": false,
+          "phases": { "readVectors": 310, "modelLoad": 160, "scan": 53 }
+        },
+        "improvement": 0.2969
+      },
+      "hybrid": {
+        "on": {
+          "median": 500,
+          "p95": 640,
+          "iqr": 130,
+          "unstable": true,
+          "phases": { "readVectors": 125, "modelLoad": 160, "scan": 54 }
+        },
+        "off": {
+          "median": 650,
+          "p95": 680,
+          "iqr": 20,
+          "unstable": false,
+          "phases": { "readVectors": 312, "modelLoad": 160, "scan": 54 }
+        },
+        "improvement": 0.2308
+      }
+    },
+    "peakRssMiB": { "on": 420, "off": 373 }
+  }
+}

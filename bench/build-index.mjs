@@ -37,6 +37,7 @@ export async function buildIndex({ baseDir, home, tree, count, seed = 1 }) {
   const vectors = derivedVectors({ baseData: base.data, dim: base.dim, count, seed: seed + 1000 });
 
   mkdirSync(home, { recursive: true });
+  rmSync(path.join(home, 'vectors.cache'), { force: true });
   for (const suffix of ['', '-wal', '-shm'])
     rmSync(path.join(home, `dowse.db${suffix}`), { force: true });
   rmSync(tree, { recursive: true, force: true });
@@ -88,7 +89,18 @@ export async function buildIndex({ baseDir, home, tree, count, seed = 1 }) {
         `built ${stats.chunks} chunks and ${stats.embedded} vectors, wanted ${count}`,
       );
     }
-    return { chunks: count, files, seed, buildMs: performance.now() - started };
+    // Through the function the product uses, so that a search can use the file.
+    const { buildVectorCache } = await import(dist('vector/cache.js'));
+    const cacheFile = path.join(home, 'vectors.cache');
+    const result = await buildVectorCache(store, MODEL, cacheFile);
+    if (result !== 'written') throw new Error(`the vector cache was not written (${result})`);
+    return {
+      chunks: count,
+      files,
+      seed,
+      buildMs: performance.now() - started,
+      cacheBytes: statSync(cacheFile).size,
+    };
   } finally {
     store.close();
   }

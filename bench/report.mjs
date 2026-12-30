@@ -322,9 +322,32 @@ export function renderReport(results) {
 }
 
 /** The budget table alone, for a job summary. */
+/** The cache on and off at 100,000 chunks, from the interleaved block. Empty when there is none. */
+export function cacheSection(results) {
+  const rows = [];
+  for (const r of results) {
+    const block = r.cacheAB;
+    if (!block) continue;
+    for (const [mode, m] of Object.entries(block.modes)) {
+      const flag = m.on.unstable || m.off.unstable ? ' (unstable)' : '';
+      rows.push(
+        `| ${r.label} | ${mode} | ${block.chunks.toLocaleString('en-US')} | ${m.off.median.toFixed(0)} | ${m.on.median.toFixed(0)} | ${(m.improvement * 100).toFixed(1)} %${flag} | ${m.off.p95.toFixed(0)} / ${m.on.p95.toFixed(0)} | ${m.off.phases.readVectors ?? '-'} / ${m.on.phases.readVectors ?? '-'} |`,
+      );
+    }
+  }
+  if (rows.length === 0) return '';
+  const head =
+    '| System | Mode | Chunks | Median without (ms) | Median with (ms) | Improvement | p95 without / with (ms) | Reading vectors without / with (ms) |\n| --- | --- | --- | --- | --- | --- | --- | --- |';
+  return `${head}\n${rows.join('\n')}`;
+}
+
 export function renderSummary(results) {
   const sorted = [...results].sort((a, b) => a.label.localeCompare(b.label));
-  return `## Fresh-process search against the budget\n\n${budgetSection(sorted)}\n`;
+  const cache = cacheSection(sorted);
+  return (
+    `## Fresh-process search against the budget\n\n${budgetSection(sorted)}\n` +
+    (cache ? `\n## Vector cache on and off, interleaved\n\n${cache}\n` : '')
+  );
 }
 
 export function readResults(folder) {

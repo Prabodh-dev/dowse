@@ -47,14 +47,14 @@ export function timeSearches({ home, mode, queries, warmups = 3, runs = 30, repe
 }
 
 /** The steps of one search (bench/phases.mjs), median of `runs` fresh processes. */
-export function timePhases({ home, mode, queries, runs = 5 }) {
+export function timePhases({ home, mode, queries, runs = 5, env = {} }) {
   const list = queriesFor(queries, mode);
   const all = [];
   for (let i = 0; i < runs + 1; i++) {
     const res = spawnSync(
       process.execPath,
       [path.join(repoRoot, 'bench', 'phases.mjs'), mode, list[i % list.length]],
-      { env: envFor(home), encoding: 'utf8' },
+      { env: envFor(home, env), encoding: 'utf8' },
     );
     if (res.status !== 0) throw new Error(`phases failed: ${res.stderr}`);
     if (i > 0) all.push(JSON.parse(res.stdout.trim().split('\n').at(-1))); // the first run warms the cache
@@ -76,11 +76,11 @@ export function timeWarm({ home, mode, queriesFile, runs = 60 }) {
 }
 
 /** Peak resident memory of a fresh search, the highest of `runs` runs. */
-export function searchMemory({ home, mode, queries, runs = 3 }) {
+export function searchMemory({ home, mode, queries, runs = 3, env = {} }) {
   const list = queriesFor(queries, mode);
   const values = [];
   for (let i = 0; i < runs; i++) {
-    values.push(peakRssMiB(['search', '--mode', mode, list[i % list.length]], { home }));
+    values.push(peakRssMiB(['search', '--mode', mode, list[i % list.length]], { home, env }));
   }
   return { peakRssMiB: round(Math.max(...values)), runs };
 }

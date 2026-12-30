@@ -12,6 +12,7 @@ import { buildIndex } from './build-index.mjs';
 import { ensureCorpus, ensureModel, exportBase, indexSpeed, workerCounts } from './blocks/base.mjs';
 import { installAndFirstRun, pack, removeInstall } from './blocks/install.mjs';
 import { diskUse, searchMemory, timePhases, timeSearches, timeWarm } from './blocks/search.mjs';
+import { cacheBlock } from './blocks/cache.mjs';
 import { incrementalIndex, watcherLatency, watcherMemory } from './blocks/update.mjs';
 import { commitOf, describeMachine, repoRoot } from './lib/machine.mjs';
 import { round } from './lib/stats.mjs';
@@ -24,6 +25,7 @@ export const PROFILES = {
     runs: 30,
     installRepeats: 1,
     indexSpeedRepeats: 1,
+    cache: { size: 100000, warmups: 3, pairs: 60 },
   },
   ci: {
     sizes: [1000, 10000, 50000, 100000, 250000],
@@ -32,10 +34,11 @@ export const PROFILES = {
     runs: 30,
     installRepeats: 2,
     indexSpeedRepeats: 1,
+    cache: { size: 100000, warmups: 3, pairs: 60 },
   },
 };
 
-const ALL_BLOCKS = ['base', 'search', 'update', 'install'];
+const ALL_BLOCKS = ['base', 'search', 'update', 'install', 'cache'];
 const MODES = ['keyword', 'semantic', 'hybrid'];
 
 function args() {
@@ -136,7 +139,12 @@ export async function main(options) {
         log('incremental re-index at 50000 chunks');
         result.update = {
           ...result.update,
-          incremental: { chunks: size, ...incrementalIndex({ home, tree }) },
+          incremental: {
+            chunks: size,
+            ...incrementalIndex({ home, tree }),
+            // The same, with the cache file written at the end of the run.
+            withCache: incrementalIndex({ home, tree, firstFile: 3, cache: 'on' }),
+          },
         };
       }
       if (blocks.includes('update') && size === 10000) {
@@ -171,6 +179,17 @@ export async function main(options) {
       }
       save();
     }
+  }
+  if (blocks.includes('cache')) {
+    const { size, warmups, pairs } = profile.cache;
+    const home = path.join(work, 'home');
+    const tree = path.join(work, 'tree');
+    ensureModel({ home, modelFrom: modelHome });
+    log(`building ${size} chunks for the cache comparison`);
+    await buildIndex({ baseDir, home, tree, count: size, seed: 1 });
+    log(`cache on and off, ${pairs} pairs`);
+    result.cacheAB = cacheBlock({ home, chunks: size, queries, warmups, pairs });
+    save();
   }
   save();
   log(`wrote ${out}`);
