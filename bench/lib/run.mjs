@@ -9,7 +9,15 @@ export const hookPath = path.join(repoRoot, 'bench', 'rss-hook.mjs');
 
 /** The environment of a dowse process: its own data folder, and no stray settings. */
 export function envFor(home, extra = {}) {
-  const env = { ...process.env, DOWSE_HOME: home, NO_COLOR: '1', ...extra };
+  // The vector cache is off unless a measurement asks for it, so that the tables of search time
+  // by size keep meaning "read from SQLite"; the cache has its own interleaved block.
+  const env = {
+    ...process.env,
+    DOWSE_HOME: home,
+    DOWSE_VECTOR_CACHE: 'off',
+    NO_COLOR: '1',
+    ...extra,
+  };
   delete env.DOWSE_DEBUG;
   return env;
 }

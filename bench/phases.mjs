@@ -51,7 +51,14 @@ try {
     lines.push(...hits.map((h) => `${h.relPath} ${h.snippet}`));
   }
   if (wantsMeaning) {
-    const block = store.loadVectors(store.getIndexModel());
+    const model = store.getIndexModel();
+    let block;
+    if (process.env.DOWSE_VECTOR_CACHE === 'off') {
+      block = store.loadVectors(model);
+    } else {
+      const { loadVectorsCached } = await import(dist('vector/cache.js'));
+      block = loadVectorsCached(store, model, path.join(home, 'vectors.cache'));
+    }
     lap('readVectors');
     const top = new FlatIndex(block).search(queryVector, 50);
     lap('scan');

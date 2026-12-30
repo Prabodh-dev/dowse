@@ -11,6 +11,7 @@ on:
   pull_request:
     paths:
       - 'bench/**'
+      - '!bench/results/**'
       - 'src/vector/**'
       - 'src/store/**'
       - 'src/search/**'
