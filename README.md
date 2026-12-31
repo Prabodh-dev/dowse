@@ -193,15 +193,19 @@ These are never indexed, whatever the ignore files say, and there is no option t
 
 ## Performance
 
-Measured on one Linux machine (4 cores, Xeon 2.30 GHz, 16 GiB, Node.js 22.23.5), a new `dowse search` process, with the operating system's file cache warm, median of 30 runs:
+A new `dowse search` process on an index of 100,000 chunks, median of 60 runs, with the vector cache file (see Troubleshooting) and without it, on the machines of the `Benchmarks` workflow (GitHub-hosted runners with 3 or 4 cores):
 
-- keyword search: 81 ms with 100,000 chunks, 94 ms with 250,000;
-- semantic search: 640 ms with 100,000 chunks, 1.24 s with 250,000, of which reading the vectors from SQLite is 310 ms and 856 ms and loading the model about 160 ms;
-- hybrid search (the default): 652 ms with 100,000 chunks, 1.22 s with 250,000;
-- indexing the Django and Flask documentation (14,178 chunks) with the model took 80 s with 4 workers (177 chunks per second), and 246 s with 1;
-- the index takes about 2.9 KiB per chunk on disk.
+| System                                 | Semantic without the cache | Semantic with it | Hybrid without | Hybrid with it |
+| -------------------------------------- | -------------------------- | ---------------- | -------------- | -------------- |
+| Ubuntu (AMD EPYC 7763, 4 cores)        | 1,045 ms                   | 710 ms           | 1,043 ms       | 709 ms         |
+| Windows (Xeon Platinum 8370C, 4 cores) | 1,222 ms                   | 791 ms           | 1,225 ms       | 791 ms         |
+| macOS (Apple M1, 3 cores)              | 639 ms                     | 413 ms           | 554 ms         | 370 ms         |
 
-The indexes above 14,178 chunks are built from the text of that corpus and from derived vectors, which is explained in [BENCHMARKS.md](BENCHMARKS.md) together with the tables for every size, the memory use, what was not measured and the commands to reproduce it. Windows and macOS were not measured on this machine; the `Benchmarks` workflow measures them in CI. Whether a search stays under one second at 100,000 chunks on those systems is decided by [0007](docs/decisions/0007-performance-at-scale.md) once those numbers exist.
+The cache is on by default and made these searches 32 to 35 percent faster; with it, all three are under one second. The cache file is about 154 MB at 100,000 chunks and is rewritten after each index run that changes something. Most of the remaining time is loading the model (about 330 to 400 ms on Ubuntu and Windows, about 170 ms on macOS). Keyword search needs neither the model nor the cache: 135 ms (Ubuntu), 152 to 154 ms (Windows) and 91 to 103 ms (macOS, two repeats that differ) at 100,000 chunks, and 94 ms at 250,000 on the Linux machine below.
+
+On one Linux machine (4 cores, Xeon 2.30 GHz, 16 GiB, Node.js 22.23.5), without the cache, a semantic search took 640 ms with 100,000 chunks and 1.24 s with 250,000, of which reading the vectors from SQLite was 310 ms and 856 ms. Indexing the Django and Flask documentation (14,178 chunks) with the model took 80 s with 4 workers (177 chunks per second) and 246 s with 1. The index takes about 2.9 KiB per chunk on disk.
+
+The indexes above 14,178 chunks are built from the text of that corpus and from derived vectors, which is explained in [BENCHMARKS.md](BENCHMARKS.md) together with the tables for every size, the memory use, what was not measured and the commands to reproduce it. The decisions behind the numbers are [0007](docs/decisions/0007-performance-at-scale.md) and [0008](docs/decisions/0008-vector-cache.md).
 
 ## Checking the installation: `dowse doctor`
 
@@ -230,8 +234,7 @@ One line per check: `OK`, `NOTE` (worth knowing, nothing to fix, for example no 
 - **"a watcher is running"**: only one `dowse watch` runs at a time and `index` and `forget` wait for it to stop (Ctrl+C in its terminal). A lock left by a crashed watcher is replaced automatically; `doctor` reports it.
 - **Linux: `npm install` downloads about 260 MiB of GPU libraries** that dowse does not use. Set `ONNXRUNTIME_NODE_INSTALL=skip` before installing (see "Installing from a tarball").
 - **The index file is damaged** (`doctor` says the database cannot be opened or fails its check): move `dowse.db` away from the data folder and index again; the files themselves are never changed.
-
-- **The vector cache file (`vectors.cache`, in the data folder).** `dowse index` and `dowse watch` write a copy of the stored vectors there, so a semantic or hybrid search over the whole index does not have to read them out of the database. The database stays the source of truth: a search uses the file only when it matches the database exactly, and otherwise reads the database as before, so a stale, damaged or missing file only costs time. `dowse doctor` says whether it is current. Searches limited with `--path` do not use it. Set `DOWSE_VECTOR_CACHE=off` to neither read nor write it (the file can be deleted at any time).
+- **The vector cache file (`vectors.cache`, in the data folder).** `dowse index` and `dowse watch` write a copy of the stored vectors there, so a semantic or hybrid search over the whole index does not have to read them out of the database. The database stays the source of truth: a search uses the file only when it matches the database exactly, and otherwise reads the database as before, so a stale, damaged or missing file only costs time. The file is about 154 MB at 100,000 chunks (about 1.5 KB per chunk). `dowse doctor` says whether it is current. Searches limited with `--path` do not use it. Set `DOWSE_VECTOR_CACHE=off` to neither read nor write it (the file can be deleted at any time).
 
 ## Privacy
 
