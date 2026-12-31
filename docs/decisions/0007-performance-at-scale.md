@@ -83,3 +83,18 @@ Below about 50,000 chunks the model load (about 160 ms, plus about 30 ms of proc
 ### What was not measured
 
 A cold file cache, spinning disks, other models, concurrent searches, Windows and macOS (pending the workflow), searches with `--path`, and PDF and Word files at scale. The recall of any approximate index was not measured, because none was built.
+
+## After the vector cache
+
+[0008](0008-vector-cache.md) built the vector cache the rule asked for, and kept it. This section adds the numbers with the cache on; the rule and the results above are unchanged. The medians and steps are from the interleaved block (60 pairs) of `bench/results/ci-ubuntu.json`, `ci-windows.json` and `ci-macos.json`, at 100,000 chunks:
+
+| System  | Mode     | Median with the cache at 100,000 chunks (ms) | Budget (ms) | Largest step with the cache (ms) |
+| ------- | -------- | -------------------------------------------- | ----------- | -------------------------------- |
+| Ubuntu  | semantic | 709.7                                        | 1000 (met)  | modelLoad 335.7                  |
+| Ubuntu  | hybrid   | 709.3                                        | 1000 (met)  | modelLoad 329.2                  |
+| Windows | semantic | 791.0                                        | 1000 (met)  | modelLoad 387.8                  |
+| Windows | hybrid   | 791.0                                        | 1000 (met)  | modelLoad 395.6                  |
+| macOS   | semantic | 413.3                                        | 1000 (met)  | modelLoad 170.1                  |
+| macOS   | hybrid   | 370.3                                        | 1000 (met)  | modelLoad 164.5                  |
+
+**The budget is met on all three systems in both modes**, with the cache on (Windows, which missed it, is at 791 ms). The largest step of a search is now the model load on every system, ahead of reading the vectors and the scan. As the rule says for that case, **no background server is built in this phase**; the number is reported here and whether to do anything about it is left to the maintainer.
