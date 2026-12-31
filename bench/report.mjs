@@ -226,8 +226,13 @@ function indexSection(r) {
   if (u?.incremental) {
     const i = u.incremental;
     parts.push(
-      `Re-indexing after one file changed, in an index of ${n(i.chunks)} chunks: ${ms(i.changedMedianMs)} ms at the median of ${i.trials.length} runs (${i.trials.map((t) => `${t.chunksEmbedded}`).join(', ')} chunks embedded). With nothing changed: ${ms(i.nothingChangedMs)} ms.`,
+      `Re-indexing after one file changed, in an index of ${n(i.chunks)} chunks: ${ms(i.changedMedianMs)} ms at the median of ${i.trials.length} runs (${i.trials.map((t) => `${t.chunksEmbedded}`).join(', ')} chunks embedded). With nothing changed: ${ms(i.nothingChangedMs)} ms. These runs do not write the vector cache file (\`DOWSE_VECTOR_CACHE=off\`).`,
     );
+    if (i.withCache) {
+      parts.push(
+        `The same with the vector cache file written at the end of the run: ${ms(i.withCache.changedMedianMs)} ms at the median of ${i.withCache.trials.length} runs; with nothing changed: ${ms(i.withCache.nothingChangedMs)} ms.`,
+      );
+    }
   }
   if (u?.watcher) {
     const w = u.watcher;
@@ -298,19 +303,31 @@ export function renderReport(results) {
     INTRO.trimEnd(),
     '## Machines',
     machineSection(sorted),
-    '## The budget',
-    `A fresh-process search at most ${(BUDGET_MS / 1000).toFixed(1)} s at the median at 100,000 chunks in hybrid and semantic mode and at 250,000 in keyword mode. "Worst median" is the highest median of the repeats of that cell.`,
+    '## The budget (cache off, read from SQLite)',
+    `The size-by-size tables of this file were measured with the vector cache **off** (\`DOWSE_VECTOR_CACHE=off\`, vectors read from SQLite), so that they keep one meaning at every size. The cache has its own comparison below. A fresh-process search at most ${(BUDGET_MS / 1000).toFixed(1)} s at the median at 100,000 chunks in hybrid and semantic mode and at 250,000 in keyword mode. "Worst median" is the highest median of the repeats of that cell.`,
     budgetSection(sorted),
   ];
+  const withCache = cacheSection(sorted);
+  if (withCache) {
+    out.push(
+      '## The vector cache, on and off',
+      'One index of 100,000 chunks per system. The same fresh-process searches with the cache on and off, interleaved (on, off, on, off, ...), 3 warm-ups per arm and then 60 pairs. Improvement is 1 minus the median with the cache over the median without it. The rule for keeping the cache is in [0008](docs/decisions/0008-vector-cache.md).',
+      withCache,
+      '### The budget with the cache on',
+      cacheBudgetSection(sorted),
+      '### Cost of the cache',
+      cacheCostSection(sorted),
+    );
+  }
   for (const r of sorted) {
     out.push(
       `## ${r.label}`,
       `Profile \`${r.profile}\`. Values separated by " / " are the repeats of the same block, run one after the other.`,
-      '### Fresh-process search time',
+      '### Fresh-process search time (cache off)',
       searchSection(r),
-      '### Phases of one search (ms, median)',
+      '### Phases of one search (ms, median, cache off)',
       phaseSection(r),
-      '### Memory and disk',
+      '### Memory (cache off) and disk',
       memoryDiskSection(r),
       '### Index speed, re-indexing and the watcher',
       indexSection(r),
@@ -321,7 +338,55 @@ export function renderReport(results) {
   return `${out.join('\n\n')}\n`;
 }
 
-/** The budget table alone, for a job summary. */
+/** The cache-on medians at the budget size, against the budget. Empty when no file has the block. */
+export function cacheBudgetSection(results) {
+  const rows = [];
+  for (const r of results) {
+    const block = r.cacheAB;
+    if (!block) continue;
+    for (const [mode, m] of Object.entries(block.modes)) {
+      rows.push([
+        `\`${r.label}\``,
+        mode,
+        n(block.chunks),
+        `${ms(m.on.median)} ms`,
+        m.on.median <= BUDGET_MS ? 'met' : 'missed',
+        largestPhase(m.on.phases),
+      ]);
+    }
+  }
+  if (rows.length === 0) return '';
+  return table(
+    ['File', 'Mode', 'Chunks', 'Median with the cache', 'Budget', 'Largest step with the cache'],
+    rows,
+  );
+}
+
+/** Cache file size and peak memory, from the interleaved block. */
+export function cacheCostSection(results) {
+  const rows = [];
+  for (const r of results) {
+    const block = r.cacheAB;
+    if (!block) continue;
+    rows.push([
+      `\`${r.label}\``,
+      n(block.chunks),
+      n(block.cacheBytes),
+      `${mib(block.peakRssMiB.off)} / ${mib(block.peakRssMiB.on)}`,
+    ]);
+  }
+  if (rows.length === 0) return '';
+  return table(
+    [
+      'File',
+      'Chunks',
+      'Cache file (bytes)',
+      'Peak memory of a semantic search without / with (MiB)',
+    ],
+    rows,
+  );
+}
+
 /** The cache on and off at 100,000 chunks, from the interleaved block. Empty when there is none. */
 export function cacheSection(results) {
   const rows = [];
@@ -341,6 +406,7 @@ export function cacheSection(results) {
   return `${head}\n${rows.join('\n')}`;
 }
 
+/** The budget table alone, plus the cache comparison, for a job summary. */
 export function renderSummary(results) {
   const sorted = [...results].sort((a, b) => a.label.localeCompare(b.label));
   const cache = cacheSection(sorted);

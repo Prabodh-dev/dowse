@@ -11,6 +11,8 @@ import {
   cellText,
   crossings,
   largestPhase,
+  cacheBudgetSection,
+  cacheCostSection,
   cacheSection,
   renderReport,
   renderSummary,
@@ -228,6 +230,21 @@ describe('the vector cache comparison', () => {
       '| sample-system | semantic | 100,000 | 640 | 450 | 29.7 % | 660 / 470 | 310 / 120 |',
     );
     expect(table).toContain('| sample-system | hybrid | 100,000 | 650 | 500 | 23.1 % (unstable) |');
+  });
+
+  it('adds the comparison, the cache-on budget table and the cost to the full report', () => {
+    const full = { ...sample, label: 'sample-system', cacheAB: cacheSample.cacheAB };
+    const report = renderReport([full]);
+    expect(report).toContain('## The vector cache, on and off');
+    expect(report).toContain('### The budget with the cache on');
+    expect(report).toContain('| `sample-system` | semantic | 100,000 | 450 ms | met | modelLoad |');
+    expect(report).toContain('cache off');
+    expect(cacheCostSection([{ ...cacheSample, label: 'sample-system' }])).toContain(
+      '| `sample-system` | 100,000 | 156,800,064 | 373 / 420 |',
+    );
+    expect(renderReport([sample])).not.toContain('The vector cache, on and off');
+    expect(cacheBudgetSection([sample])).toBe('');
+    expect(renderReport([full])).toBe(report); // the same input, the same text
   });
 
   it('is part of the job summary, and results without the block add nothing', () => {
