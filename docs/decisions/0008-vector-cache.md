@@ -1,6 +1,6 @@
 # 0008: A vector cache file
 
-Status: proposed. This part (the design and the rule for keeping it) was written and committed before any code. The measurements and the decision to keep or remove the cache are added in later commits, and do not change the rule.
+Status: accepted. The design and the rule for keeping it were written and committed before any code. The measurements and the decision are in the Outcome section at the end, which does not change the rule.
 
 ## Why
 
@@ -45,3 +45,36 @@ Also recorded, for the report and not for the rule: the size of the cache file a
 ## What this record does not decide
 
 Whether the model load should be cut (the next largest step on Windows, 383 to 391 ms) is not part of this record; 0007 says that is left to the maintainer.
+
+## Outcome
+
+The interleaved block of the Benchmarks workflow ran on the three systems ([run 52747870547](https://github.com/Prabodh-dev/dowse/actions/runs/52747870547)). One index of 100,000 chunks, 3 warm-ups per arm, then 60 pairs (cache off, cache on) per mode. All numbers below are read from `bench/results/ci-ubuntu.json`, `ci-windows.json` and `ci-macos.json`.
+
+| System  | Mode     | Median without (ms) | Median with (ms) | Improvement | IQR without / with (ms) | Unstable         | p95 without / with (ms) | Reading vectors without / with (ms) |
+| ------- | -------- | ------------------- | ---------------- | ----------- | ----------------------- | ---------------- | ----------------------- | ----------------------------------- |
+| Ubuntu  | semantic | 1044.8              | 709.7            | 32.1 %      | 14.9 / 17.3             | no               | 1066.9 / 732.5          | 430.0 / 102.8                       |
+| Ubuntu  | hybrid   | 1043.0              | 709.3            | 32.0 %      | 20.0 / 20.4             | no               | 1073.1 / 734.6          | 421.1 / 102.4                       |
+| Windows | semantic | 1221.9              | 791.0            | 35.3 %      | 23.2 / 18.1             | no               | 1250.0 / 809.6          | 518.0 / 91.3                        |
+| Windows | hybrid   | 1225.0              | 791.0            | 35.4 %      | 21.4 / 18.7             | no               | 1250.4 / 818.7          | 523.0 / 93.4                        |
+| macOS   | semantic | 639.2               | 413.3            | 35.3 %      | 132.9 / 116.4           | without and with | 828.5 / 559.2           | 196.9 / 32.8                        |
+| macOS   | hybrid   | 553.9               | 370.3            | 33.1 %      | 52.9 / 31.8             | no               | 682.9 / 452.6           | 194.8 / 32.8                        |
+
+**The cache is kept.** Every cell is at or above 25 percent: Ubuntu 32.1 and 32.0, Windows 35.3 and 35.4, macOS 35.3 and 33.1.
+
+**macOS was measured twice.** The first attempt of the macOS job in that run gave 34.9 percent for semantic and 30.9 percent for hybrid, with the hybrid cell flagged unstable (this first measurement is not in a result file; the numbers are from the job summary). The rule says an unstable cell is measured again, so the job was run again. The second measurement is the one in `ci-macos.json`: semantic 35.3 percent (flagged unstable in both arms), hybrid 33.1 percent (stable). Both measurements of both modes are above 25 percent, so the unstable flags do not change the outcome; the macOS numbers carry a wide spread (IQR of 117 to 133 ms on semantic) and should be read as about a third, not as 35.3 exactly.
+
+### What it costs
+
+| System  | File (bytes) | Peak RSS semantic without / with (MiB) | Re-index one file, 50,000 chunks, without / with the build (ms) | Nothing changed, without / with (ms) |
+| ------- | ------------ | -------------------------------------- | --------------------------------------------------------------- | ------------------------------------ |
+| Ubuntu  | 154,400,064  | 455.4 / 455.4                          | 1568.8 / 1785.3                                                 | 873.6 / 856.8                        |
+| Windows | 154,400,064  | 325.8 / 302.3                          | 1611.7 / 1951.9                                                 | 1014.9 / 1030.3                      |
+| macOS   | 154,400,064  | 461.8 / 347.9                          | 1132.9 / 1246.9                                                 | 449.3 / 528.5                        |
+
+- **Disk:** the file is 154,400,064 bytes at 100,000 chunks (1,544 bytes per chunk: the 1,536 bytes of the vector and the 8-byte id), on top of the database, which already holds the same vectors. It grows in proportion to the number of chunks.
+- **Writing:** every `dowse index` run that changes anything (and every watcher batch followed by a quiet period) rewrites the whole file, not the changed part. In the 50,000-chunk index, re-indexing one file took 1.78 s with the build against 1.57 s without on Ubuntu, 1.95 s against 1.61 s on Windows and 1.25 s against 1.13 s on macOS. A run that changes nothing finds the file current and does not write it; the differences in that column are noise of the runs.
+- **Memory:** the peak memory of a semantic search was lower with the cache on Windows (302.3 against 325.8 MiB) and macOS (347.9 against 461.8 MiB). On Ubuntu both arms report 455.4 MiB; I did not look into why they are identical.
+
+### What did not change
+
+The model load is now the largest step of a search with the cache on all three systems (see 0007, "After the vector cache"). Nothing was built for it.
