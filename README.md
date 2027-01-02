@@ -10,9 +10,34 @@ What does not exist yet:
 
 - OCR. A scanned PDF (pages that are pictures) has no text to read and is skipped, and the summary says so.
 - The old `.doc` format, PowerPoint, spreadsheets and other formats.
-- A published npm package. You run it from source for now.
 
 The measured spike that decided the first choices is in [docs/decisions](docs/decisions). The storage design is in [0002](docs/decisions/0002-phase-1-storage.md), and the embedding design, measurements and the model comparison are in [0003](docs/decisions/0003-embeddings-and-evaluation.md). The choice of the embedding runtime and of the chunk size, with the rules they were chosen by, is in [0004](docs/decisions/0004-embedding-runtime-and-chunks.md). The choice of hybrid search as the default, the cost of a search and the design of the watcher are in [0005](docs/decisions/0005-hybrid-search-and-watch.md). The choice of the PDF and Word libraries (by a rule written before the measurements), the safety limits, the schema change and the command line are in [0006](docs/decisions/0006-documents-and-cli.md). The measurements at up to 500,000 chunks and the rule that decided to leave the search path as it is are in [0007](docs/decisions/0007-performance-at-scale.md).
+
+## Install
+
+You need Node.js 22.16 or newer.
+
+On Linux x64, install with the skip flag:
+
+```bash
+npm install -g dowse --onnxruntime-node-install=skip
+```
+
+On Windows, macOS and Linux arm64:
+
+```bash
+npm install -g dowse
+```
+
+One of dowse's dependencies, `onnxruntime-node`, downloads about 260 MiB of GPU libraries during `npm install` on Linux x64, and dowse does not use them; the flag (or `onnxruntime-node-install=skip` as a line in `.npmrc`, or `ONNXRUNTIME_NODE_INSTALL=skip` in the environment) avoids the download. Without the flag the install also works, only slower and larger, but if the machine cannot reach `api.nuget.org` the install fails with an error and installs nothing.
+
+Then download the embedding model once, which the semantic and hybrid modes need:
+
+```bash
+dowse model download
+```
+
+On first use, index a folder and search it: `dowse index ~/notes`, then `dowse search "what I wrote about the move"`. Keyword search works without the model. `dowse doctor` checks the installation.
 
 ## Run from source
 
@@ -204,6 +229,8 @@ A new `dowse search` process on an index of 100,000 chunks, median of 60 runs, w
 The cache is on by default and made these searches 32 to 35 percent faster; with it, all three are under one second. The cache file is about 154 MB at 100,000 chunks and is rewritten after each index run that changes something. Most of the remaining time is loading the model (about 330 to 400 ms on Ubuntu and Windows, about 170 ms on macOS). Keyword search needs neither the model nor the cache: 135 ms (Ubuntu), 152 to 154 ms (Windows) and 91 to 103 ms (macOS, two repeats that differ) at 100,000 chunks, and 94 ms at 250,000 on the Linux machine below.
 
 On one Linux machine (4 cores, Xeon 2.30 GHz, 16 GiB, Node.js 22.23.5), without the cache, a semantic search took 640 ms with 100,000 chunks and 1.24 s with 250,000, of which reading the vectors from SQLite was 310 ms and 856 ms. Indexing the Django and Flask documentation (14,178 chunks) with the model took 80 s with 4 workers (177 chunks per second) and 246 s with 1. The index takes about 2.9 KiB per chunk on disk.
+
+The numbers come from shared GitHub-hosted runners, which are not identical from one run to the next, so the ratio between the runs with and without the cache is the reliable part, more than the absolute times.
 
 The indexes above 14,178 chunks are built from the text of that corpus and from derived vectors, which is explained in [BENCHMARKS.md](BENCHMARKS.md) together with the tables for every size, the memory use, what was not measured and the commands to reproduce it. The decisions behind the numbers are [0007](docs/decisions/0007-performance-at-scale.md) and [0008](docs/decisions/0008-vector-cache.md).
 
