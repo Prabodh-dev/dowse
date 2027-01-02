@@ -1,8 +1,18 @@
 {
   "name": "dowse",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "Local-first, fully offline semantic search for your own files.",
+  "keywords": [
+    "search",
+    "semantic-search",
+    "local-first",
+    "offline",
+    "full-text-search",
+    "embeddings",
+    "cli",
+    "sqlite",
+    "pdf"
+  ],
   "type": "module",
   "license": "MIT",
   "author": "Prabodh-dev",
@@ -34,6 +44,7 @@
     ]
   },
   "scripts": {
+    "prepack": "tsc -p tsconfig.build.json",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

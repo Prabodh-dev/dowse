@@ -115,6 +115,28 @@ try {
   check(tarballs.length === 1, `expected one tarball, found ${tarballs.length}`);
   const tarball = join(packDir, tarballs[0]);
 
+  // What is in the tarball: the built command line, and none of the folders of the repository that
+  // are not part of the package.
+  const listing = spawnSync('tar', ['-tzf', tarball], { encoding: 'utf8', maxBuffer: 64 << 20 });
+  check(listing.status === 0, `could not list the tarball: ${listing.stderr}`);
+  const entries = listing.stdout.split(/\r?\n/).filter(Boolean);
+  check(entries.includes('package/dist/cli.js'), 'the tarball has no dist/cli.js');
+  for (const folder of ['bench', 'docs', 'tests', 'spikes', 'src', 'scripts', 'eval']) {
+    check(
+      !entries.some((e) => e.startsWith(`package/${folder}/`)),
+      `the tarball contains the ${folder} folder`,
+    );
+  }
+  const head = spawnSync('tar', ['-xOzf', tarball, 'package/dist/cli.js'], {
+    encoding: 'utf8',
+    maxBuffer: 64 << 20,
+  });
+  check(
+    head.status === 0 && head.stdout.startsWith('#!/usr/bin/env node\n'),
+    'dist/cli.js in the tarball does not start with the node shebang',
+  );
+  console.log(`ok: the tarball holds dist/cli.js (with the shebang) and ${entries.length} files`);
+
   // Plain npm, no flags that skip install scripts. This is what `npm install -g dowse` does. Every
   // HTTP(S) request npm and its install scripts make is recorded (scripts/runtime/trace-hosts.cjs).
   const hostsFile = join(work, 'install-hosts.txt');
