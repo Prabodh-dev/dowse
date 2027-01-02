@@ -1,0 +1,89 @@
+name: Release
+
+# Publishes to npm when a GitHub release is published. The first version (0.1.0) is published by
+# hand, because npm trusted publishing can only be set up for a package that already exists; see
+# docs/decisions/0009-npm-release.md. There is no npm token or other secret in this repository:
+# the job gets a short-lived identity from GitHub (id-token) that npm accepts for this workflow.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG_NAME: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that the tagged commit is on main
+        shell: bash
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::The commit of tag ${TAG_NAME} is not on main, so it is not published."
+            exit 1
+          fi
+
+      - name: Check that the tag is v plus the package version
+        run: node scripts/check-release.mjs "$TAG_NAME"
+        shell: bash
+
+      # No registry-url here: that would write an .npmrc that expects a NODE_AUTH_TOKEN, and
+      # trusted publishing needs none.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Check the npm version
+        shell: bash
+        run: |
+          version="$(npm --version)"
+          echo "npm ${version}"
+          if ! node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$version"; then
+            echo "::error::npm ${version} is older than 11.5.1, which is the oldest version that can publish with trusted publishing."
+            exit 1
+          fi
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm build
+      - run: pnpm test
+      - run: pnpm verify:pack
+
+      - name: Look for this version on npm
+        id: registry
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          found="$(npm view "dowse@${version}" version 2>/dev/null || true)"
+          if [ "${found}" = "${version}" ]; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::dowse@${version} is already on npm, nothing to publish."
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish
+        if: steps.registry.outputs.published == 'false'
+        run: npm publish --provenance --access public
